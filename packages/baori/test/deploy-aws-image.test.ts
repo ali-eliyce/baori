@@ -139,7 +139,7 @@ void test('AC-8: deploy runs print-pin, build FROM the pin, push, sign the pushe
     assert.equal(await deployCommand(k.flags, k.p.io, k.seams), 0)
     assert.deepEqual(
       k.events.filter((e) => !e.startsWith('tool:')),
-      ['print-pin', 'build', 'push', 'sign', 'deploy'],
+      ['print-pin', 'print-pin', 'build', 'push', 'sign', 'deploy'],
     )
     assert.match(
       k.builds[0]?.dockerfile ?? '',

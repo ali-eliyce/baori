@@ -16,7 +16,7 @@ import {
   seamsOf,
   type Shop,
 } from './ship/ship-deploy-support.js'
-import { seedPolicy } from './ship/first-policy-support.js'
+import { seedPolicy, withPin } from './ship/first-policy-support.js'
 
 // @obligation AC-57
 // @obligation UE-17
@@ -107,7 +107,9 @@ void test('AC-59: no secret value reaches the output, an error or anything sent 
     assert.ok(!printed(echoed.io).includes(customerSecret), printed(echoed.io))
     assert.ok(!sent.deploys.flat().join(' ').includes(customerSecret))
     const silent = seamsOf(sent, {
-      runDeploy: () => Promise.resolve({ stdout: '', stderr: `go: ${customerSecret}`, code: 1 }),
+      runDeploy: withPin(() =>
+        Promise.resolve({ stdout: '', stderr: `go: ${customerSecret}`, code: 1 }),
+      ),
     })
     const quiet = await runIn(shop, deployArgs(), silent)
     assert.match(printed(quiet.io), /run the deploy command/)
