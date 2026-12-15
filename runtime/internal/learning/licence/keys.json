@@ -1,6 +1,19 @@
 {
   "format": 1,
   "keys": {
-    "momo": { "key_id": "", "scheme": "ecdsa-p256-sha256", "public_key": "" }
+    "momo": {
+      "key_id": "momo-1",
+      "scheme": "ecdsa-p256-sha256",
+      "public_key": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqv7WHpImpItGI/MqWi5358wok26K/LdrgmrrUwDqcA5aP++BQVy4ZXIqNAE2RKNF3cXPiGAeJxqPmzrmoyu8VQ==",
+      "locks": [
+        {
+          "kid": "k1:ac999502997ecf6fa1fc4fbb9290e12f",
+          "alg": "ml-dsa-65",
+          "pub": "RWk0nVFsfMgRqUohwH1NUiPoumPccnSy_O7vvbY_iJxkZ9QgERhkJ4GzsqHwF7nmtMa_ZHIG3aVJHrhhsnCw7lL8181xpMd3X7jMsacnpEMsx8ayMai4iuuKSn0PKcim-CkfS4WnlN6wpNneZxoAXRa-1K3EUc91RWwjohNoYTRfHXOYkrXSLYUDw3HVb6Z73Cm1Ddf0zHvNsSZGBDN33oIsGJGIfR1HEwPsHEK-ZS1WHJg3TguOGplYKaN8Zz1Tyoz_uot_WP4cJHMKpH-Cxw3-PvlbmhYqBOBLk59OojcLAMKsGQ2R6PQKVnkf4F_V0eSS-SbDRNUpW6J4R8Cvvrvx-GuNmfCNYe_6c0c0ZwpyrSu1P548640ulyRnsLgyqogTf7QIqlQypRbdN07ZutK7QRg3E_Z-XrbAVsLL21oTyoh7HMI9p8FACk0Vzol5YpWYhuJ4uBqEwXFtNIEsPIssu3OfEXtBng39h1v5Ucz0z39mWJD6ULk0LA65ohwgpwr9fV9N5_XzSmx0oBFB_wwR4tAhV_w6Bpte44MpKcC7LDg0485YMjAODP05vjdngqYijfE5KfqtuMgEueh2RUHCqSZcJpbTbcj7AgcKfZlOiimmgxuuwmMQdWhjzvB5D2Sx7v7YGuOY86B8Jj00qQoIEcTN-AZWHkYJ6rgPVSQmr6ORzM57iWGkwChhliZm_v6CFf2G5HviB9v_aux0JurYF4c2mLtPzQo2fgtp2hB-OdzMLarYtpGCMO2d9ZHE-lz1AAwrLSoH9s8j527OkF8htWcTlAxTPhQmnVrj8h7VKIe2OT-39pXSDKoPhH8aIMownNX5TikYFc0zjQUGEsLTJUW4xqfu4pzB-covR0BSLo-hWIycB5zgtMX0RGDMInPBKy-xi7N83jJNCygCU0O1SZ4zaZH25D6uRZ7MYQ5RtOVolzrQONFTxrR-LuXeZfmb-6sKh9WvjRtZIhl6zVCcmcollCNqrKQ2KIUL2wQNwFnf2NdWf-pJUyIUMdZOcDRyx68SM-a64paFP_IBrHVr9YJKZHCk2HorQ2v_yp0vUFuZtaQxolBiJ33-QSQux1aiVU5FCwSYPnt__gK3w0Fk1CSMDcYDITWpbkI3zfmNHu-W_7S4ud3gw0iwZu9vzTybpVc91Xo__de_0Z8kpM7M_dMWAvi4DhWxFt0PqBLBs6kXSQoY75_02n5GbNLf6amJZJgkM-sj-SAMqgrZ38Qjjapl6HhUysStEFXlTanAksgCehSPTN0jBi0QVokFjFsl2tggGBaJrW_HslsoMhKAZs16yleo37YN1L-2hPv4K2azb-hCtoMxmrZU5BnK93ULu2316nP-m6YLex4et1R83-RI7km9f0vEq2ftvMfHt_0DDffOARtpiQfrcD1nwY0_nYDJXDAVn3zHPxHlbc3-gfEEurnbsAxDaSnq97MKIdZg313yCpXNd94f8Ch-dOJXYvoo8J03h-Pf1ZXEHnzBQnQSZaHPEnRdA6a--jRKAHURlztDvyjoE2WHi4o9qb55FEo5uod9v4ZaXNkjhaAs2tE8FkgxhR6brUfC1LS9OelSKe563W3-ueRgStxoQMQQsFL9oFIhCj8vZ4G-Dw9BBIK_Lh0wgjgndyTOl3WmvELDSOt2Q5K9y180C0wB2IS8UDaSEqGymz1H-vcmod8SmsexTL6xNtKrVoafMy7xxbhDzQRC1iUd1G6lt5H_NvGhTaxpSecI7d9cUjoLzy8DYjCRblgrPg4k1C2VTiswRtgBTSnxRKLArVn8Xfnc5bhXoqaeAMM4OH6oS9-2BSXl-CZIgTucP4XhPbUdm5LgdDsxYKZyrt27E-YeUFQn5Bboym7LMgwEpxJkviAf5ta2f1YGwEHo55sZV2br1hba5wlAm-s2PASm8RFXMaFV9L4zwY3apVMhHeFO31DaPUX7YM58cOGt1wtN1pX8CdgagftPl0h0vOdp1d1jBRDZnZcPrqcih6s-xCB_IO7yBsuw04xoVuuHJ-J8XmxmxPeYgE8CUe4OBM1jBWGEVk4XNOv7LzexBLf5W2qCTRfuEJK2bUDQdHa4wCnPqsDmuhDRiLX76cDDB0rChjpErOafhGSKVQBE0lt2N0DXmRIOMHP1QRNSt4ejyKT42vNahTpwno3nkkOBKiOObeq4f3Z6tu1PWVSP_4kIo2OgJ6vKhFSeEYPN-IaSWROnB7V1fzYmM_-6b7gfgiB8EUuRWDnHHtY5mxjacYzN7-LYl3faLDk8ClVFk5NL9MagjU5YNqpgcOIdS8AxVNDZCYf2GkC8vjf6OiieSzmWx6sXDRwHChfnlDsoVtz9hIjV8y7lfqPzVid9cwK7ytX1OrH_isb1cm3tidunhTNQk_W8uPBwzKBb0zWRXvkkJVaP7iqskOBSZL4FhqpYrMsmf4huhJUG9Qtt6OfalAFleUY6RaXCNJT_EWo0_yTXjDgU_tY2gy3BrGsam-9t8OD3ysvB0o69XT-NqxK1CcKlLiwUpmQq2nFWdHxvYw7e7cb4Gxm8eMa6PRNWVG5VSDClHDA9MWR0QaPTVFjpj9-JnNDa3g6THLGoaSeUw50kkoLWSTsLA9g",
+          "generation": "momo-1",
+          "validFrom": "2026-12-15T06:37:21.841Z"
+        }
+      ]
+    }
   }
 }

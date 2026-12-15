@@ -14,25 +14,31 @@ import (
 	"github.com/baori-ai/baori/runtime/internal/learning/licence/licencetest"
 )
 
-// TestTheShippedKeysAreEmptyAndRefuse reads keys.json as shipped: Momo is listed with every value empty, so a guard
-// with no test keys refuses every licence with licence_key_unset and a next step.
-func TestTheShippedKeysAreEmptyAndRefuse(t *testing.T) {
+// @obligation AC-1
+// @obligation AC-2
+// TestTheShippedKeysAreFilledAndRefuseAnyOtherLicence reads keys.json as shipped: every store agent holds its filled
+// two-lock generation (a key id, the first lock and the other lock records), so a licence signed by any other key,
+// such as a test kit's, is refused as licence_unsigned and never as licence_key_unset.
+func TestTheShippedKeysAreFilledAndRefuseAnyOtherLicence(t *testing.T) {
 	raw, err := os.ReadFile("keys.json")
 	var file licence.KeyFile
 	if err != nil || json.Unmarshal(raw, &file) != nil {
 		t.Fatalf("keys.json does not read: %v", err)
 	}
+	if len(file.Keys) == 0 {
+		t.Fatal("keys.json lists no store agent")
+	}
 	for agent, entry := range file.Keys {
-		if entry.KeyID != "" || entry.PublicKey != "" {
-			t.Errorf("keys.json ships a value for %s; ship it empty", agent)
+		if entry.KeyID == "" || entry.PublicKey == "" || len(entry.Locks) == 0 {
+			t.Errorf("keys.json ships %s without its key id, public key or lock records", agent)
 		}
 	}
 	kit := licencetest.New(t, licence.Momo)
 	dir := kit.Hold(t, t.TempDir(), kit.Licence(noon().Add(-days), licence.AccountOpen))
 	got := licence.Of(func(name string) string { return map[string]string{licence.LicenceDir: dir}[name] }, false).
 		Check(context.Background(), noon())
-	if got.Run || got.Reason != licence.ReasonKeyUnset || !strings.Contains(got.Next, "deploy-pin.mjs fill") {
-		t.Fatalf("the shipped keys gave %+v, want %s", got, licence.ReasonKeyUnset)
+	if got.Run || got.Reason != licence.ReasonUnsigned {
+		t.Fatalf("the shipped keys gave %+v, want %s", got, licence.ReasonUnsigned)
 	}
 }
 
