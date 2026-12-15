@@ -1,0 +1,53 @@
+{
+  "id": "D-01M9WHVQM9JZATNEZ1MQZSSZ2F",
+  "category": "fix.proof_method",
+  "title": "How to prove this change: paqad checks run, or the push hook and CI",
+  "context": "The pre-push hook is running the full suite now (about 30 minutes). Running paqad's own checks run at the same time would load the Mac and cause timing flakes. Paqad's run can follow once the push finishes, or CI can be the proof.",
+  "options": [
+    {
+      "option_key": "after",
+      "label": "Run paqad-ai checks run after the push hook finishes",
+      "one_line_preview": "Run paqad-ai checks run after the push hook finishes",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "ci",
+      "label": "Rely on the push hook and CI as the proof",
+      "one_line_preview": "Rely on the push hook and CI as the proof",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "ci",
+  "created_at": "2026-12-15T09:52:10.378Z",
+  "status": "resolved",
+  "change": "01M9W6RC00Z3S22398XPYJ90KP",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 127,
+    "none_reason": "No earlier decision is about this proof method."
+  },
+  "chosen": "ci",
+  "rationale": "Owner chose the push hook and CI as the proof.",
+  "resolved_at": "2026-12-15T09:59:45.953Z",
+  "decision_id": "D-01M9WHVQM9JZATNEZ1MQZSSZ2F",
+  "fingerprint": "sha256:4a5f0250d2f41ab3280787f3b04ba7d3e4376739f271f897ef8153d04e27a74c",
+  "question": "How to prove this change: paqad checks run, or the push hook and CI",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01M9W6RC00Z3S22398XPYJ90KP",
+  "ttl_until": "2027-01-14T09:52:10.378Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "ci",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-15T09:59:45.953Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Owner chose the push hook and CI as the proof."
+  }
+}

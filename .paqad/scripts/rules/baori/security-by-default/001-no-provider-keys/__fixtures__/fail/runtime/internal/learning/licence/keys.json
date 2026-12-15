@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "keys": {
+    "momo": { "key_id": "momo-1", "scheme": "ecdsa-p256-sha256", "public_key": "Q3J5cHRvR3JhcGh5Um9ja3M0Mlh5WjEyMzQ1Njc4OTBhYmNkZWZnaGlqa2xtbm9wcXJzdHV2" }
+  }
+}
