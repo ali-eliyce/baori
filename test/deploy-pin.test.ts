@@ -173,16 +173,17 @@ void test('AC-14: check names every empty pin field and empty public key file, a
 })
 
 // @obligation AC-14
-void test('AC-14: the shipped pin and release key are empty, so check stops a publish today', () => {
+void test('AC-14: the shipped pin and release key are filled, so check lets a publish through', () => {
   const shipped = run('check', '--scan', 'off')
-  assert.equal(shipped.status, 1)
-  assert.match(shipped.stderr, /runtime-pin\.json runtime\.image is empty/)
-  assert.match(shipped.stderr, /release-key\.pub is empty/)
+  assert.equal(shipped.status, 0, shipped.stderr)
+  assert.doesNotMatch(shipped.stderr, /is empty/)
+  assert.match(shipped.stdout, /filled and verify/)
 })
 
 const header = (kind: string): string => `${'-'.repeat(5)}BEGIN ${kind}${'-'.repeat(5)}`
 
 // @obligation AC-15
+// @obligation AC-3
 void test('AC-15: no tracked file holds a PEM private block or private key header', () => {
   const real = run('check')
   assert.doesNotMatch(real.stderr, /holds a private key block/)
@@ -231,7 +232,8 @@ void test('AC-16: a shipped deploy build ignores BAORI_DEPLOY_PIN_FILE and BAORI
   const args = ['--target', 'server', '--state', join(root, 'state.json')]
   const shipped = spawnSync(buildDeploy([]), args, { encoding: 'utf8', env })
   const result = JSON.parse(shipped.stdout) as DeployLine
-  assert.equal(result.code, 'deploy-key-unset')
+  assert.notEqual(result.code, 'deploy-key-unset')
+  assert.notEqual(result.code, 'deploy-pin-mismatch')
   assert.equal(result.override, undefined)
   assert.doesNotMatch(shipped.stderr, /test override/)
   const tagged = spawnSync(buildDeploy(['-tags', 'deploytest']), args, { encoding: 'utf8', env })

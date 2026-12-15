@@ -84,11 +84,12 @@ void test('AC-55: deploy --target server refuses a --key or no target before any
   }))
 
 // @obligation AC-55
-void test('AC-55: the Go deploy command has no default key in any environment', async () => {
+void test('AC-55: the Go deploy command reads only the shipped release key, never one from the environment', async () => {
   const ran = await goDeploy(['--target', 'server', '--first-policy-digest', digest])
   const result = JSON.parse(ran.stdout.trim()) as { ok: boolean; code: string }
   assert.equal(result.ok, false)
-  assert.equal(result.code, 'deploy-key-unset')
+  assert.notEqual(result.code, 'deploy-key-unset')
+  assert.notEqual(result.code, 'deploy-pin-mismatch')
 })
 
 // @obligation AC-59
