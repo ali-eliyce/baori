@@ -42,8 +42,6 @@ func TestAC10APayloadWhoseSignatureDoesNotMatchIsAPinMismatch(t *testing.T) {
 }
 
 // @obligation AC-11
-//
-//nolint:gocyclo // one scenario, read top to bottom
 func TestAC11AnEmptyReleaseKeyStopsWithKeyUnsetAndInstallsNothing(t *testing.T) {
 	var shipped Pin
 	if err := json.Unmarshal(embeddedPin, &shipped); err != nil || shipped.Runtime.Image == "" ||
