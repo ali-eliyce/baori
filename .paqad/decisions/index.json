@@ -1,9 +1,9 @@
 {
   "fingerprints": {
     "sha256:347584f7389089ab005f2778040df1106884ce9999921882c296b0728a895f02": "D-01M77MJR16E0NDK3NFWR5B3KH8",
-    "sha256:56bc201e7cea20ccec11527f3fcbd302420b3339d2467dbb0f9a1fe4383aa93d": "D-01M7GJGMNK1JHSA4MT3ZGB9AHD",
     "sha256:617b1593653ba1aca402048334d213abef9caf9e563a99a737f05d0af3898407": "D-01M7H5GYZKXXTTKEH43FVYB30P",
-    "sha256:f2d3693bbf8cca268af687cc37be31f61bfde8b72119843f1750b0f596a80ac9": "D-01M98CGJQBGT1E0GPKPN8A7M8J"
+    "sha256:f2d3693bbf8cca268af687cc37be31f61bfde8b72119843f1750b0f596a80ac9": "D-01M98CGJQBGT1E0GPKPN8A7M8J",
+    "sha256:56bc201e7cea20ccec11527f3fcbd302420b3339d2467dbb0f9a1fe4383aa93d": "D-01M9YM6W3GQHK2SK2RZ3M03ZBB"
   },
   "decisions": {
     "D-01M77MJR16E0NDK3NFWR5B3KH8": {
@@ -52,6 +52,18 @@
       "option_keys": [
         "keep-current-path",
         "take-new-path"
+      ]
+    },
+    "D-01M9YM6W3GQHK2SK2RZ3M03ZBB": {
+      "decision_id": "D-01M9YM6W3GQHK2SK2RZ3M03ZBB",
+      "fingerprint": "sha256:56bc201e7cea20ccec11527f3fcbd302420b3339d2467dbb0f9a1fe4383aa93d",
+      "category": "create-vs-reuse",
+      "chosen_option_key": "reuse-existing",
+      "responded_at": "2026-12-16T05:12:11.027Z",
+      "status": "resolved",
+      "option_keys": [
+        "make-new",
+        "reuse-existing"
       ]
     }
   }
