@@ -11,12 +11,182 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  # The gate runs the suites of checks.yml, cut so that no job runs much past ten minutes: the root workspaces, the
+  # framework in four slices, the view, the root tooling in eight slices and the Go runtime in two. The framework
+  # slices skip the coverage floor, which checks.yml held on this same commit before the tag was cut.
+  workspaces:
     if: github.repository == 'baori-ai/baori'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
     permissions:
       contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: The workspaces other than the framework and the view
+        run: node scripts/test-workspaces.mjs rest
+
+  framework:
+    if: github.repository == 'baori-ai/baori'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1/4, 2/4, 3/4, 4/4]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: Build the guard once, so the dev runs in the suites find it in the Go build cache
+        working-directory: runtime
+        run: go build -o "$RUNNER_TEMP/guard" ./cmd/guard
+      - name: This slice of the framework suite
+        working-directory: packages/baori
+        run: npx tsx --test --test-timeout=600000 --test-force-exit "--test-shard=${{ matrix.shard }}" test/*.test.ts
+
+  view:
+    if: github.repository == 'baori-ai/baori'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Install Chromium, WebKit and Firefox for the view walk and the step-up cases
+        run: npx playwright install --with-deps chromium webkit firefox
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: Build the guard once, so the dev runs in the suites find it in the Go build cache
+        working-directory: runtime
+        run: go build -o "$RUNNER_TEMP/guard" ./cmd/guard
+      - name: The view suite, the browser walk and the WebKit cases
+        run: node scripts/checks.mjs --only view --all
+      - name: The Firefox step-up cases of the view
+        run: npm run test:firefox -w @baori/view
+
+  tooling:
+    if: github.repository == 'baori-ai/baori'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1/8, 2/8, 3/8, 4/8, 5/8, 6/8, 7/8, 8/8]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: Install the pinned Paqad, whose rule scripts the tooling tests run
+        run: npm install -g --ignore-scripts --no-audit --no-fund "paqad-ai@$(node -p "require('./plugins/baori/paqad-pin.json').version")"
+      - name: Install golangci-lint, which the guard acceptance tests run
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
+          install-only: true
+      - name: Run the tracked git hooks, as npm install's prepare script sets up
+        run: git config core.hooksPath .githooks
+      - name: This slice of the root tooling suites
+        env:
+          BAORI_SHARD: ${{ matrix.shard }}
+        run: node scripts/checks.mjs --only tooling --all
+
+  go:
+    if: github.repository == 'baori-ai/baori'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1/2, 2/2]
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: baori
+          POSTGRES_PASSWORD: baori
+          POSTGRES_DB: baori
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U baori"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 30
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: baori
+          MYSQL_DATABASE: baori
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pbaori --silent"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 60
+    env:
+      BAORI_STORE_POSTGRES_URL: postgres://baori:baori@127.0.0.1:5432/baori?sslmode=disable
+      MYSQL_TEST_DSN: root:baori@tcp(127.0.0.1:3306)/baori
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,20 +199,21 @@ jobs:
         with:
           go-version-file: runtime/go.mod
           cache-dependency-path: runtime/go.sum
-      - name: Install with no install scripts
-        run: npm ci --ignore-scripts
-      - name: Install Chromium, WebKit and Firefox for the view walk and the step-up cases
-        run: npx playwright install --with-deps chromium webkit firefox
-      - name: Build the contract, the framework and the view
-        run: npm run build
-      - name: Typecheck
-        run: npm run typecheck
-      - name: Run the workspace tests
-        run: npm run test --workspaces --if-present
-      - name: Run the tooling tests
-        run: npm run test:tooling
-      - name: Run the Go tests
-        run: npm run test:go
+      - name: This slice of the runtime packages under -race with cgo, Postgres and MySQL, at the coverage floor
+        env:
+          BAORI_SHARD: ${{ matrix.shard }}
+        run: node scripts/checks.mjs --only go-race --all
+
+  verify:
+    needs: [workspaces, framework, view, tooling, go]
+    if: github.repository == 'baori-ai/baori'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Every slice of the gate passed
+        run: echo "workspaces, framework, view, tooling and go passed on $GITHUB_SHA"
 
   publish:
     needs: verify
