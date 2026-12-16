@@ -85,7 +85,6 @@ void test('AC-55: deploy --target server refuses a --key or no target before any
 
 // @obligation AC-55
 void test('AC-55: the Go deploy command reads only the shipped release key, never one from the environment', async () => {
-  // A dead Docker socket: with the pin filled, a real deploy would otherwise succeed on a machine with Docker.
   const before = process.env.BAORI_DOCKER_SOCKET
   process.env.BAORI_DOCKER_SOCKET = '/nonexistent/baori-no-docker.sock'
   let ran: Awaited<ReturnType<typeof goDeploy>>
