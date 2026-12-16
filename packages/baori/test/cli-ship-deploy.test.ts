@@ -85,7 +85,15 @@ void test('AC-55: deploy --target server refuses a --key or no target before any
 
 // @obligation AC-55
 void test('AC-55: the Go deploy command reads only the shipped release key, never one from the environment', async () => {
-  const ran = await goDeploy(['--target', 'server', '--first-policy-digest', digest])
+  const before = process.env.BAORI_DOCKER_SOCKET
+  process.env.BAORI_DOCKER_SOCKET = '/nonexistent/baori-no-docker.sock'
+  let ran: Awaited<ReturnType<typeof goDeploy>>
+  try {
+    ran = await goDeploy(['--target', 'server', '--first-policy-digest', digest])
+  } finally {
+    if (before === undefined) delete process.env.BAORI_DOCKER_SOCKET
+    else process.env.BAORI_DOCKER_SOCKET = before
+  }
   const result = JSON.parse(ran.stdout.trim()) as { ok: boolean; code: string }
   assert.equal(result.ok, false)
   assert.notEqual(result.code, 'deploy-key-unset')
