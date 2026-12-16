@@ -31,6 +31,8 @@ jobs:
           cache-dependency-path: runtime/go.sum
       - name: Install with no install scripts
         run: npm ci --ignore-scripts
+      - name: Install Chromium, WebKit and Firefox for the view walk and the step-up cases
+        run: npx playwright install --with-deps chromium webkit firefox
       - name: Build the contract, the framework and the view
         run: npm run build
       - name: Typecheck
