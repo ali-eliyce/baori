@@ -46,7 +46,7 @@ void test('the slices of a list hold every item exactly once, and no shard means
 
 void test('the tooling, go-race and Docker proof jobs run in shards that cover them whole, each step naming its shard', () => {
   for (const [job, shards] of [
-    ['tooling', ['1/4', '2/4', '3/4', '4/4']],
+    ['tooling', ['1/8', '2/8', '3/8', '4/8', '5/8', '6/8', '7/8', '8/8']],
     ['go-race', ['1/2', '2/2']],
   ] as const) {
     assert.deepEqual(matrixValues(ciJob(job), 'shard'), shards, job)

@@ -30,7 +30,9 @@ interface Job {
   readonly permissions?: Record<string, string>
   readonly 'timeout-minutes'?: number
   readonly 'runs-on'?: string
-  readonly strategy?: { matrix?: { include?: { os: string; platform: string }[] } }
+  readonly strategy?: {
+    matrix?: { include?: { os: string; platform: string }[]; shard?: string[] }
+  }
 }
 
 interface Workflow {
@@ -149,7 +151,11 @@ void test('AC-63: two release workflows, one build', () => {
     push: { tags: ['contract-v1.0.0-rc.*', 'contract-v*.*.*'] },
   })
   const release = workflow(NPM_RELEASE)
-  const verified = new Set(runs(jobOf(release, 'verify')))
+  const verified = new Set(
+    Object.entries(release.jobs)
+      .filter(([name]) => name !== 'publish')
+      .flatMap(([, job]) => runs(job)),
+  )
   const own = (command: string): boolean =>
     command.startsWith('npm install --global npm@') ||
     command.startsWith('node scripts/npm-release.mjs --verified')
@@ -157,6 +163,23 @@ void test('AC-63: two release workflows, one build', () => {
     (command) => !own(command) && !verified.has(command),
   )
   assert.deepEqual(extra, [], 'the publish job runs a step the verify job did not')
+})
+
+void test('AC-63: the release gate runs as parallel slices of about ten minutes, and verify waits for every one', () => {
+  const release = workflow(NPM_RELEASE)
+  const slices = ['workspaces', 'framework', 'view', 'tooling', 'go']
+  assert.deepEqual(jobOf(release, 'verify').needs, slices)
+  assert.deepEqual(Object.keys(release.jobs).sort(), [...slices, 'verify', 'publish'].sort())
+  for (const name of slices) {
+    const limit = jobOf(release, name)['timeout-minutes'] ?? Infinity
+    assert.ok(limit <= 20, `the ${name} slice may run ${String(limit)} minutes, over 20`)
+  }
+  const shards = (name: string): string[] | undefined =>
+    jobOf(release, name).strategy?.matrix?.shard
+  assert.equal(shards('framework')?.length, 4)
+  assert.equal(shards('tooling')?.length, 8)
+  assert.equal(shards('go')?.length, 2)
+  assert.equal(jobOf(workflow(CI), 'tooling').strategy?.matrix?.shard?.length, 8)
 })
 
 // @obligation AC-57

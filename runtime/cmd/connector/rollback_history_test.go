@@ -46,7 +46,8 @@ func TestAC62EveryGoSuiteJobChecksOutTheChainHistory(t *testing.T) {
 			t.Fatalf("reading %s: %v", file, err)
 		}
 		for name, job := range jobsOf(string(text)) {
-			if !strings.Contains(job, "npm run test:go") && !strings.Contains(job, "npm run test:dockerproofs") {
+			if !strings.Contains(job, "npm run test:go") && !strings.Contains(job, "npm run test:dockerproofs") &&
+				!strings.Contains(job, "--only go-race") {
 				continue
 			}
 			suites++
