@@ -12,7 +12,14 @@ import { deployCommand } from '../src/cli/deploy/deploy-command.js'
 import { deployFlagsOf } from '../src/cli/deploy/deploy-flags.js'
 import { main } from '../src/cli/main.js'
 import { keep } from './cli-support.js'
-import { fakePresence, goRuns, project, runtime, seen } from './ship/first-policy-support.js'
+import {
+  fakePresence,
+  goRuns,
+  project,
+  withPin,
+  runtime,
+  seen,
+} from './ship/first-policy-support.js'
 import { installedOutside, packedFiles } from './ship/deploy-api-support.js'
 
 const pkg = fileURLToPath(new URL('..', import.meta.url))
@@ -55,12 +62,14 @@ function onFakes(status: number | 'down' = 201, body = '') {
   return { p, saw, options }
 }
 
-const goFails = (step: string, message: string) => () =>
-  Promise.resolve({
-    stdout: `${JSON.stringify({ ok: false, step, code: 'install-failed', message, recover: 'Run it again.' })}\n`,
-    stderr: '',
-    code: 2,
-  })
+const goFails = (step: string, message: string) =>
+  withPin(() =>
+    Promise.resolve({
+      stdout: `${JSON.stringify({ ok: false, step, code: 'install-failed', message, recover: 'Run it again.' })}\n`,
+      stderr: '',
+      code: 2,
+    }),
+  )
 
 // @obligation AC-10 MS-20
 void test('AC-10 (MS-20): baori/deploy imports from the packed package installed outside this repo and its pin check runs there', () => {

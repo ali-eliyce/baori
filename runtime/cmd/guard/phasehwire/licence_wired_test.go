@@ -80,9 +80,9 @@ func TestAc74MomoChecksItsLicenceDocumentOnceWired(t *testing.T) {
 		},
 		"a licence signed by another key": {[]option{holdingLicence(t, licencetest.New(t, licence.Momo), momo,
 			licence.AccountOpen, nil)}, licence.ReasonUnsigned},
-		"no keys filled in": {
+		"the shipped keys filled in and no licence held": {
 			[]option{func(_ *guard, in *phasehwire.Inputs) { in.Env = snapshot }},
-			licence.ReasonKeyUnset,
+			licence.ReasonMissing,
 		},
 		"no licence under baori dev": {[]option{func(_ *guard, in *phasehwire.Inputs) { in.Dev = true }}, "dev"},
 	}

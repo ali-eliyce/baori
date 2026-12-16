@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { dsseBundleOf, signEnvelopeWith, type Signer } from '@baori/contract/signing'
 import { buildPolicy, keyIdOf } from '@baori/signer'
 
+import { checkedRuntime, readShippedPin } from '../../src/deploy/runtime-pin.js'
 import type { RunDeploy } from '../../src/cli/deploy/deploy-command.js'
 import type { FirstPolicySeams } from '../../src/cli/deploy/first-policy.js'
 import { keep, type Kept } from '../cli-support.js'
@@ -84,10 +85,30 @@ export function runtime(saw: Seen, status: number | 'down', body = ''): typeof f
   }
 }
 
+/** Wraps a fake Go runner so it answers --print-pin with the runtime the shipped pin names and leaves every other call to it. */
+export const withPin =
+  (runner: RunDeploy): RunDeploy =>
+  (args) =>
+    args.includes('--print-pin')
+      ? Promise.resolve({
+          stdout: `${JSON.stringify({ ok: true, pin: checkedRuntime(readShippedPin()) })}\n`,
+          stderr: '',
+          code: 0,
+        })
+      : runner(args)
+
 /** A Go deploy that succeeds, and records the arguments it was given. */
 export const goRuns =
   (saw: Seen, line = '{"ok":true,"step":"deploy","digest":"sha256:aa"}'): RunDeploy =>
   (args) => {
+    if (args.includes('--print-pin')) {
+      const pin = checkedRuntime(readShippedPin())
+      return Promise.resolve({
+        stdout: `${JSON.stringify({ ok: true, pin })}\n`,
+        stderr: '',
+        code: 0,
+      })
+    }
     saw.go.push(args)
     return Promise.resolve({ stdout: `${line}\n`, stderr: '', code: 0 })
   }

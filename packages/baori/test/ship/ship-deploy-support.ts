@@ -5,7 +5,7 @@ import type { RunDeploy } from '../../src/cli/deploy/deploy-command.js'
 import { main, type CliSeams } from '../../src/cli/main.js'
 import { signatureOf } from '../../src/cli/build/image/simple-signing.js'
 import { copyOf, keep, type Kept } from '../cli-support.js'
-import { runtime, seen } from './first-policy-support.js'
+import { runtime, seen, withPin } from './first-policy-support.js'
 
 export const digest = `sha256:${'ab'.repeat(32)}`
 export const customerSecret = 'customer-credential-never-printed'
@@ -68,12 +68,11 @@ export interface Sent {
 
 export const fresh = (): Sent => ({ deploys: [] })
 
-export const goAnswers =
-  (sent: Sent, line: string, code = 0): RunDeploy =>
-  (args) => {
+export const goAnswers = (sent: Sent, line: string, code = 0): RunDeploy =>
+  withPin((args) => {
     sent.deploys.push(args)
     return Promise.resolve({ stdout: `${line}\n`, stderr: '', code })
-  }
+  })
 
 export function seamsOf(sent: Sent, more: Partial<CliSeams> = {}): CliSeams {
   const env: Partial<Record<string, string>> = { CUSTOMER_TOKEN: customerSecret }

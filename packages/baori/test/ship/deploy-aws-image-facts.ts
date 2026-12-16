@@ -1,12 +1,15 @@
+import { checkedRuntime, readShippedPin } from '../../src/deploy/runtime-pin.js'
 import type { DeploySeams } from '../../src/cli/deploy/deploy-command.js'
 import type { deployFlagsOf } from '../../src/cli/deploy/deploy-flags.js'
 import type { Project } from './first-policy-support.js'
 
-export const runtimeDigest = `sha256:${'a'.repeat(64)}`
 export const agentDigest = `sha256:${'b'.repeat(64)}`
 export const localId = `sha256:${'c'.repeat(64)}`
 export const repository = '123456789012.dkr.ecr.eu-west-3.amazonaws.com/my-agent'
-export const pin = `${repository}@${runtimeDigest}`
+/** The runtime image the shipped pin names: the fake Go runner offers exactly it, so the pin check passes. */
+export const pin = checkedRuntime(readShippedPin()) ?? ''
+/** The digest the shipped pin names. */
+export const runtimeDigest = pin.slice(pin.indexOf('@') + 1)
 export const pushed = `${repository}@${agentDigest}`
 /** The release-signed pin bundle the fake Go --print-pin gives beside the pin, with fake payload and signature. */
 export const pinBundle = {

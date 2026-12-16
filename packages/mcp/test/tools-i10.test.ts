@@ -123,14 +123,14 @@ void test('AC-91 (PI-22): environment_list, try_cost_estimate and connector_writ
 })
 
 // @obligation AC-91
-void test('AC-91 (PI-22): docs_search answers what the docs bundle holds and fails closed with the shipped empty key', async () => {
+void test('AC-91 (PI-22): docs_search answers what the docs bundle holds and refuses a bundle the shipped key does not verify', async () => {
   const source = docsSource('2026-11-25T00:00:00.000Z')
   const found = await output(toolDeps(root, { docs: source }), 'docs_search', { query: 'case' })
   assert.deepEqual(found, { ...docsSearch(source, { query: 'case' }) })
   assert.equal((found.answers as readonly { old: boolean }[])[0]?.old, true)
   const real = { ...toolDeps(root), docs: undefined }
   const unset = await callTool(real, 'docs_search', { query: 'case' })
-  assert.equal(unset.structuredContent.code, 'docs_key_unset')
+  assert.equal(unset.structuredContent.code, 'docs_bundle_refused')
 })
 
 // @obligation AC-91

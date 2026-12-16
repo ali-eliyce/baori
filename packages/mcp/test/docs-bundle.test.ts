@@ -107,8 +107,13 @@ void test('AC-55 (PI-11): before expiry answers are not marked old', () => {
 })
 
 // @obligation AC-56
-void test('AC-56 (PI-11): the committed docs-key.pub ships empty and docs search fails closed with docs_key_unset', () => {
-  assert.equal(readFileSync(DOCS_KEY_FILE, 'utf8').trim(), '')
+void test('AC-56 (PI-11): the committed docs-key.pub holds the docs key records and a bundle signed by another key is refused', () => {
+  const shipped = JSON.parse(readFileSync(DOCS_KEY_FILE, 'utf8')) as readonly {
+    alg: string
+    generation: string
+  }[]
+  assert.deepEqual(shipped.map((one) => one.alg).sort(), ['ecdsa-p256-sha256', 'ml-dsa-65'])
+  assert.equal(new Set(shipped.map((one) => one.generation)).size, 1)
   const real = realDocsSource()
   assert.ok(real.now() instanceof Date)
   assert.equal(typeof real.readBundle(), 'string')
@@ -117,13 +122,14 @@ void test('AC-56 (PI-11): the committed docs-key.pub ships empty and docs search
   assert.throws(
     () => docsSearch({ ...run, serials: memorySerials() }, { query: 'release' }),
     (error: unknown) =>
-      refusedWith('docs_key_unset')(error) &&
+      refusedWith('docs_bundle_refused')(error) &&
       (error as DocsRefusal).nextStep.includes('released baori'),
   )
 })
 
 // @obligation AC-56
 void test('AC-56 (PI-11): a docs key file that is not a list of key records fails closed as unset', () => {
+  assert.throws(() => docsKey(''), refusedWith('docs_key_unset'))
   assert.throws(() => docsKey('not a key'), refusedWith('docs_key_unset'))
   const rsa = generateKeyPairSync('rsa', { modulusLength: 1024 })
   const pem = rsa.publicKey.export({ type: 'spki', format: 'pem' })

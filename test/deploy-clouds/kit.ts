@@ -1,4 +1,5 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import nodeFs, { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
 import { join } from 'node:path'
 
 import type { SignImage } from '../../packages/baori/src/cli/build/image/cosign.js'
@@ -15,6 +16,26 @@ import {
   refused,
   type Project,
 } from './fakes.js'
+
+/**
+ * These runs deploy one runtime and then an upgraded one, which no single shipped pin can name, so the package reads an
+ * unfilled pin and its key here and the set-up asks the fake runner nothing. The pin check has its own tests.
+ */
+const realRead = nodeFs.readFileSync
+const unfilled: Record<string, string> = {
+  'runtime-pin.json': '{"runtime":{"image":""}}',
+  'release-key.pub': '',
+}
+Object.assign(nodeFs, {
+  readFileSync: ((path: Parameters<typeof realRead>[0], ...rest: unknown[]) => {
+    const name = String(path).split('/').at(-1) ?? ''
+    const shipped = String(path).includes('/packages/baori/') && !String(path).includes('/src/')
+    return shipped && name in unfilled
+      ? unfilled[name]
+      : (realRead as (...args: unknown[]) => unknown)(path, ...rest)
+  }) as typeof realRead,
+})
+syncBuiltinESMExports()
 
 /** The flags each cloud reads beside --target, as runtime/cmd/deploy takes them (clouds.go). */
 export const cloudFlags: Readonly<Record<string, readonly string[]>> = {

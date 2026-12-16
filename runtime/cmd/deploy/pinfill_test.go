@@ -42,25 +42,17 @@ func TestAC10APayloadWhoseSignatureDoesNotMatchIsAPinMismatch(t *testing.T) {
 }
 
 // @obligation AC-11
-//
-//nolint:gocyclo // one scenario, read top to bottom
 func TestAC11AnEmptyReleaseKeyStopsWithKeyUnsetAndInstallsNothing(t *testing.T) {
-	if len(bytes.TrimSpace(embeddedReleaseKey)) != 0 {
-		t.Fatal("release-key.pub ships a key; it stays empty until the owner fills it before npm publish")
-	}
 	var shipped Pin
-	if err := json.Unmarshal(embeddedPin, &shipped); err != nil || shipped.Runtime.Image != "" ||
-		shipped.Connector.Image != "" {
-		t.Fatalf("runtime-pin.json ships %+v, %v; it stays empty until the owner fills it", shipped, err)
+	if err := json.Unmarshal(embeddedPin, &shipped); err != nil || shipped.Runtime.Image == "" ||
+		shipped.Connector.Image == "" || len(bytes.TrimSpace(embeddedReleaseKey)) == 0 {
+		t.Fatalf("runtime-pin.json and release-key.pub ship %+v, %v; the owner filled them before npm publish", shipped, err)
 	}
 	b := newBench(t)
-	keys := map[string]string{"the embedded key": "", "an empty key file": filepath.Join(b.dir, "empty.pub")}
-	for name, key := range keys {
-		b.env[PinKeyFileKey] = key
-		result, code, _ := b.run(t, b.args())
-		if code != exitRefused || result.Code != CodeKeyUnset || result.Step != StepKey || result.Recover == "" {
-			t.Fatalf("%s gave %d %+v, want %s", name, code, result, CodeKeyUnset)
-		}
+	b.env[PinKeyFileKey] = filepath.Join(b.dir, "empty.pub")
+	result, code, _ := b.run(t, b.args())
+	if code != exitRefused || result.Code != CodeKeyUnset || result.Step != StepKey || result.Recover == "" {
+		t.Fatalf("an empty key file gave %d %+v, want %s", code, result, CodeKeyUnset)
 	}
 	if calls := b.seen(); len(calls) != 0 {
 		t.Fatalf("a deploy with no release key installed %v", calls)
@@ -73,16 +65,18 @@ func TestAC16AShippedBuildIgnoresThePinAndKeyOverrides(t *testing.T) {
 	allowed := overridesAllowed
 	overridesAllowed = func() bool { return false }
 	t.Cleanup(func() { overridesAllowed = allowed })
+	var embedded Pin
+	if err := json.Unmarshal(embeddedPin, &embedded); err != nil {
+		t.Fatal(err)
+	}
 	result, code, logs := b.run(t, b.args())
-	if code != exitRefused || result.Code != CodeKeyUnset || result.Override || strings.Contains(logs, overrideLine) {
-		t.Fatalf("a shipped build with both overrides set gave %d %+v %q, want the embedded empty key", code,
+	if code != 0 || !result.OK || result.Override || strings.Contains(logs, overrideLine) ||
+		!strings.HasSuffix(embedded.Runtime.Image, "@"+result.Digest) {
+		t.Fatalf("a shipped build with both overrides set gave %d %+v %q, want the embedded pin and key", code,
 			result, logs)
 	}
 	if deployTestTag {
 		t.Fatal("this build carries the deploytest tag; a shipped build never does")
-	}
-	if calls := b.seen(); len(calls) != 0 {
-		t.Fatalf("a shipped build installed %v from an override", calls)
 	}
 }
 
