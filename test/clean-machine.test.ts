@@ -177,7 +177,7 @@ void test('AC-67: a tool the machine should not have fails the check, and a use 
 })
 
 /** A stand-in for baori dev: it prints the banner, serves the View and one run, holds a child and stops as told. */
-const standIn = (asked: { status: string; exit: number; leaves: boolean }): string => `
+const standIn = (asked: { status: string; exit: number }): string => `
 import { createServer } from 'node:http'
 import { spawn } from 'node:child_process'
 const child = spawn('sleep', ['300'], { stdio: 'ignore', detached: true })
@@ -195,8 +195,8 @@ server.listen(0, '127.0.0.1', () => {
   console.log("  curl -sS -X POST '" + at + "/api/approvals/<approvalId>'")
 })
 process.on('SIGINT', () => {
-  ${asked.leaves ? '' : "child.kill('SIGKILL')"}
-  setTimeout(() => process.exit(${String(asked.exit)}), 200)
+  child.once('exit', () => process.exit(${String(asked.exit)}))
+  child.kill('SIGKILL')
 })
 `
 
@@ -206,7 +206,7 @@ const withStandIn = async (
 ): Promise<void> => {
   const machine = machineAt({ work: mkdtempSync(join(scratch, 'machine-')) })
   const file = join(machine.work, 'dev.mjs')
-  writeFileSync(file, standIn({ status: 'completed', exit: 0, leaves: false, ...asked }))
+  writeFileSync(file, standIn({ status: 'completed', exit: 0, ...asked }))
   const dev = await startDev(machine, { app: machine.work, command: `node ${file}` })
   try {
     await body(machine, dev)

@@ -28,7 +28,7 @@ const exactly = (ranges, version) =>
   )
 
 /** The package.json a release publishes: its own version and every Baori range are the release's exact version. */
-export const publishedManifest = (manifest, version) => {
+const publishedManifest = (manifest, version) => {
   const fields = DEPENDENCY_FIELDS.filter((field) => manifest[field] !== undefined)
   return {
     ...manifest,

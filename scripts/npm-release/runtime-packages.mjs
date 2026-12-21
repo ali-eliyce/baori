@@ -7,7 +7,7 @@ import { join } from 'node:path'
 
 import { platformId, platformsOf, PROGRAMS, runtimePackage } from './platforms.mjs'
 
-export const DIGESTS_FILE = 'runtime-digests.json'
+const DIGESTS_FILE = 'runtime-digests.json'
 
 const EXECUTABLE = 0o755
 

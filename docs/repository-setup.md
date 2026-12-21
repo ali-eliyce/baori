@@ -63,7 +63,7 @@ Do these in this order. None asks you to edit, build or commit anything. Do step
    - Do: open `https://www.npmjs.com/settings/~/profile` and `https://www.npmjs.com/settings/~/tokens`.
    - Expect: two-factor sign-in is on, and there are no old tokens.
    - If not: switch two-factor sign-in on, and delete every token.
-2. **Merge the pull request of issue #155 part A, and close pull request #150.** Its content is in this one.
+2. **Merge the pull request of the public install (branch `feature/155-public-install-part-a`), and close the Paqad bundle pull request.** The content of the second is in the first.
    - Do: `gh pr merge <number> --repo baori-ai/baori --merge`, then `gh pr close 150 --repo baori-ai/baori`.
    - Expect: `gh pr view 150 --repo baori-ai/baori --json state` says `CLOSED`.
    - If not: the merge says which check is red. Send it to the developer and stop here.

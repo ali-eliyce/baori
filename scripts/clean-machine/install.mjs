@@ -7,8 +7,8 @@ import { join } from 'node:path'
 import process from 'node:process'
 
 import { playRun, startDev, stopNpx } from './dev.mjs'
+import { checkInstalled, refuseNoGuard } from './installed.mjs'
 import { need } from './machine.mjs'
-import { integrityOf, isBaori } from './registry.mjs'
 
 const EXAMPLE = 'support-triage'
 const here = `${process.platform}-${process.arch}`
@@ -27,33 +27,6 @@ export const create = async (machine, command) => {
   const app = join(machine.work, next.folder)
   await machine.pass(next.install, app)
   return { app, dev: next.dev }
-}
-
-/** Checks that the lockfile holds the very tarballs of this release and only this platform's programs are installed. */
-const checkInstalled = (app, release) => {
-  const { packages } = readJson(join(app, 'package-lock.json'))
-  const integrity = new Map(
-    release.packages.map((one) => [one.name, integrityOf(readFileSync(one.path))]),
-  )
-  const locked = Object.entries(packages)
-    .map(([path, one]) => ({ name: path.split('node_modules/').at(-1), ...one }))
-    .filter(({ name }) => isBaori(name))
-  need(locked.length > 4, 'the lockfile names too few Baori packages')
-  for (const one of locked) {
-    need(one.version === release.version, `${one.name} is locked at ${one.version}`)
-    need(one.integrity === integrity.get(one.name), `${one.name} is not the staged tarball`)
-  }
-  need(
-    locked.some(({ name }) => name === `@baori/runtime-${here}`),
-    `the lockfile has no @baori/runtime-${here}`,
-  )
-  const there = readdirSync(join(app, 'node_modules/@baori')).filter((name) =>
-    name.startsWith('runtime-'),
-  )
-  need(
-    there.join() === `runtime-${here}`,
-    `the runtime packages installed are ${there.join(', ') || 'none'}, not only runtime-${here}`,
-  )
 }
 
 const works = async (machine, { app, dev: command }) => {
@@ -153,6 +126,7 @@ export const installAll = async (machine, release) => {
   need(next.folder === `${EXAMPLE}/agents`, `npm create baori made ${next.folder}`)
   await machine.pass(next.install, join(machine.work, next.folder))
   const project = await create(machine, `npm create baori --yes my-app -- --example ${EXAMPLE}`)
+  await refuseNoGuard(machine, project)
   checkInstalled(project.app, release)
   const examples = readdirSync(join(project.app, 'node_modules/baori/examples')).filter(
     (name) => name !== EXAMPLE,

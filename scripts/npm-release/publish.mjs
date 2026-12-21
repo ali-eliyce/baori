@@ -17,7 +17,7 @@ const LOOKS = 60
 const LOOK_EVERY_MS = 5_000
 
 /** The owner's step for a name npm does not have yet: a trusted publisher can only be set on a name that exists. */
-export const SET_UP = 'node scripts/npm-release/set-up-names.mjs --publish'
+const SET_UP = 'node scripts/npm-release/set-up-names.mjs --publish'
 
 /** The arguments of one publish. A prerelease goes to next, so latest never moves to it. */
 export const publishArgs = ({ path, version }) => [

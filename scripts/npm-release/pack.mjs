@@ -30,7 +30,7 @@ const targetsOf = (manifest) => {
 }
 
 /** Throws a sentence naming what is wrong with one packed package: a missing target or a range that is not exact. */
-export const refuseTarball = (files, version) => {
+const refuseTarball = (files, version) => {
   const manifest = JSON.parse(files.get('package.json').body.toString('utf8'))
   const missing = targetsOf(manifest).filter((target) => !files.has(target))
   if (missing.length > 0) {
@@ -48,7 +48,7 @@ export const refuseTarball = (files, version) => {
 }
 
 /** The sha256 of some bytes, as release.json records it. */
-export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 /** Packs the staged packages of `into` into `out` in publish order and gives each tarball's name, file and sha256. */
 export const packStaged = ({ into, packages, out, version }) => {
@@ -83,7 +83,7 @@ export const packRelease = ({ root, out, version, binaries }) =>
   )
 
 /** The file beside the tarballs that names each one with its sha256, in publish order. */
-export const RECORD = 'release.json'
+const RECORD = 'release.json'
 
 /**
  * The pack job: packs the release into the empty folder `out` and records each tarball's sha256, so the publish job

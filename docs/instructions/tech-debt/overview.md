@@ -155,13 +155,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 148 open, 162 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 152 open, 163 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
-| high     | 0    |
-| medium   | 23   |
-| low      | 125  |
+| high     | 1    |
+| medium   | 24   |
+| low      | 127  |
 
 ## Re-rated as features
 

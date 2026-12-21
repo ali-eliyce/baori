@@ -6,6 +6,8 @@
         "test/*.test.ts",
         "scripts/*.mjs",
         "scripts/paqad-chain/*.mjs",
+        "scripts/npm-release/*.mjs",
+        "scripts/clean-machine/*.mjs",
         "plugins/build/*.mjs",
         "plugins/baori/hooks/*.mjs"
       ],
