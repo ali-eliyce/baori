@@ -172,6 +172,7 @@ void test('AC-8 AC-10 AC-31 AC-36 AC-61 AC-63: the check plays each of these on 
     at.every((one, index) => one > (at[index - 1] ?? 0)),
     at.join(),
   )
+  assert.match(container, /'mirror\.gcr\.io\/library\/node:25[\w.-]*@sha256:[0-9a-f]{64}'/)
   assert.match(container, /'--no-tools', 'go,git'/)
   assert.match(container, /'--offline'/)
 })

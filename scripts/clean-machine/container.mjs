@@ -10,7 +10,7 @@ import process from 'node:process'
 import { refuseReplaced } from './given.mjs'
 
 const IMAGE =
-  'node:25-bookworm-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370'
+  'mirror.gcr.io/library/node:25-bookworm-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370'
 const LIMIT = '20m'
 const WORK = '/home/node/walk'
 const CURL =
