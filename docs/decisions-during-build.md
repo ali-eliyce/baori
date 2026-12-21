@@ -4102,3 +4102,7 @@ Status: accepted. The developer handed the decisions to the paqad chief architec
   - **AF-D164 is amended:** the repository files, the schemas and the rc tags stay at 1.0.0 and change in place. Only the copy on npm carries the release's 0.x version, with no 24-month promise.
   - **AF-D132 is amended:** the chain sets the version of `@baori/signer`, never its code. A person still merges every chain pull request and approves every publish.
   - **The entry of 2026-12-08 on holding the contract packages is amended:** `HELD_PACKAGES` still keeps the chain from bumping the three packages, and a failed rc number is still never reused. npm-release now publishes the three, with the version of the release written only into the staged copy.
+
+## 2026-12-21: the readmes of the three contract packages name npm (change 01MABJ7D9PDBRCZ313HMTZZXD8)
+
+Status: accepted. This adds to the rc.4 comparison in the entry before it, which ran before this edit. The `README.md` of `@baori/contract`, `@baori/view` and `@baori/tokens` now says that Baori releases from 0.1.2 on publish the package to npm; the old text of the view and the tokens said they were not there. A package ships its readme, so that one file differs on purpose from `contract-v1.0.0-rc.4` in each of the three tarballs. No schema, code or asset changes. The released rc.4 files are not touched, so Egret's pins stay valid.
