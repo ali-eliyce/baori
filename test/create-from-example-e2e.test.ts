@@ -340,7 +340,7 @@ async function play(app: string): Promise<void> {
 }
 
 // @obligation AC-34
-void test('each example goes from create to a playing run under a minute with no key', async () => {
+void test('AC-54: each example, in a git repository, goes from create to a playing run under a minute with no key', async () => {
   install()
   for (const name of five) {
     const started = performance.now()
@@ -348,7 +348,10 @@ void test('each example goes from create to a playing run under a minute with no
       cwd: project,
       env: bare(),
     })
-    await play(join(project, name, 'agents'))
+    execFileSync('git', ['init', '--quiet'], { cwd: join(project, name) })
+    const app = join(project, name, 'agents')
+    await play(app)
+    assert.equal(readFileSync(join(app, '.gitignore'), 'utf8').match(/^storage\/$/gmu)?.length, 1)
     const took = performance.now() - started
     assert.ok(took < limitMs, `${name} took ${String(Math.round(took))} ms`)
   }
