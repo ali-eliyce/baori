@@ -7,6 +7,7 @@ import { startDevState } from '../state/dev-state.js'
 import { devBanner } from './dev/banner.js'
 import { printBuilt } from './build-command.js'
 import { buildProject, type Built } from './build/build-project.js'
+import { buildsFromSource } from './program/home.js'
 import { buildGuard, startGuardProcess, type GuardBuild } from './guard-process.js'
 import type { Io } from './io.js'
 import { guardFiles, plansFolder } from './build/plans-folder.js'
@@ -107,7 +108,7 @@ async function serve(stage: Omit<Stage, 'binary' | 'start' | 'baseline'>): Promi
   const start = startChoiceOf(built.project)
   writeSamples(projectSamples(built.project), samplesFolder(scratch))
   if (signals.received()) return 0
-  io.out('Building the guard. The first build can take a minute.')
+  if (buildsFromSource()) io.out('Building the guard. The first build can take a minute.')
   const binary = await seams.buildGuard({ scratch, signal: signals.abort })
   if (signals.received()) return 0
   if (live?.tools) printLiveTools(io, binary, { root: built.project.root, granted: live.tools })

@@ -16,6 +16,7 @@ import { afterEach, test } from 'node:test'
 
 import { isGone, startDev, stopLeftovers, type Dev } from './cli-harness.js'
 import { outsideProject, repoProject } from './cli-projects.js'
+import { giveRuntime, realPrograms, withDecoys } from './installed-runtime.js'
 
 afterEach(stopLeftovers)
 
@@ -46,10 +47,15 @@ void test('AC-16: Go absent stops dev with its sentence', async () => {
   rmSync(empty, { recursive: true, force: true })
 })
 
-void test('AC-16: the runtime folder absent stops dev with its sentence', async () => {
+void test('AC-86: an installed baori with no Go and no runtime folder serves from its ready guard', async () => {
   const project = outsideProject()
-  const dev = startDev({ cwd: project.root, binary: project.bin })
-  await expectRefused(dev, /that folder is not beside this package/)
+  giveRuntime(join(project.root, 'node_modules'), realPrograms())
+  const { env, ran } = withDecoys()
+  const dev = startDev({ cwd: project.root, binary: project.bin, env })
+  await dev.serving()
+  dev.child.kill('SIGINT')
+  assert.deepEqual(await dev.ended, { code: 0, signal: null })
+  assert.equal(ran(), false)
   project.drop()
 })
 

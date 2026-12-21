@@ -63,6 +63,7 @@ void test('AC-16: Go absent is its own sentence, through the whole command', asy
   process.env.PATH = path
   copy.drop()
   assert.match(String(io.errors[0]), /go is not on your PATH/)
+  assert.doesNotMatch(String(io.errors[0]), /baori dev/)
   assert.ok(!io.lines.some((line) => line.includes('Agents:')))
 })
 
@@ -193,7 +194,7 @@ void test('AC-308: dev starts the guard with an open stdin pipe and --parent-pid
   assert.match(readFileSync(main, 'utf8'), /--parent-pid/u)
 })
 
-void test('a binary that cannot start is a stated stop', async () => {
+void test('AC-39: a binary that cannot start is a stated stop', async () => {
   const code = await codeOf(
     startGuardProcess({
       binary: join(scratch(), 'nothing-here'),
@@ -209,7 +210,7 @@ void test('a binary that cannot start is a stated stop', async () => {
       onLog: () => undefined,
     }),
   )
-  assert.equal(code, 'guard-stopped')
+  assert.equal(code, 'guard-cannot-start')
 })
 
 void test('the address is read from one line of the log', () => {

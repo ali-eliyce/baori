@@ -55,8 +55,8 @@ export function runTool(name: string, run: ToolRun): Promise<ToolResult> {
   child.stderr.on('data', (chunk: string) => err.push(chunk))
   if (run.input !== undefined) child.stdin.end(run.input)
   return new Promise((resolve, reject) => {
-    child.once('error', () => {
-      reject(new Error(`${name} is not on your PATH`))
+    child.once('error', (cause) => {
+      reject(new Error(`${name} is not on your PATH`, { cause }))
     })
     child.once('close', (code, signal) => {
       const end = endOf(name, code, signal)

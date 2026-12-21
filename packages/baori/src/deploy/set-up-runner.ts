@@ -6,6 +6,7 @@ import { sendFirstPolicy } from '../cli/deploy/first-send.js'
 import type { OnInterrupt } from '../cli/deploy/image/aws-redact.js'
 import { rerunOf } from '../cli/deploy/rerun.js'
 import type { Io } from '../cli/io.js'
+import { BuildError } from '../errors/BuildError.js'
 import { deployPinRefused, deployStepFailed } from '../errors/deploy/deploy-errors.js'
 import type { GoRunner } from './set-up-options.js'
 
@@ -64,6 +65,7 @@ export async function offeredRuntime(
   try {
     ran = await runner([...args, '--print-pin'])
   } catch (error) {
+    if (error instanceof BuildError) throw error
     throw deployPinRefused(`the runner gave no answer to --print-pin (${(error as Error).message})`)
   }
   const pin = printedPin(ran.stdout)

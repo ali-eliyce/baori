@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process'
 import { join } from 'node:path'
 
+import { programCannotStart } from '../../errors/programs/programs.js'
+import { startingGuard } from '../program/child.js'
 import { plansFolder } from '../build/plans-folder.js'
 import { reportOf, type ScaleReport } from './scale-checks.js'
 
@@ -31,14 +33,19 @@ export function scaleArgs(run: ScaleRun): string[] {
 
 /** Runs guard scale for one agent in the project and reads its report. */
 export function runScale(run: ScaleRun): Promise<ScaleReport> {
-  return new Promise((resolve) => {
-    execFile(
-      run.binary,
-      scaleArgs(run),
-      { cwd: run.root, maxBuffer: 16 * 1024 * 1024 },
-      (error, stdout, stderr) => {
-        resolve(reportOf(run.agent, error === null ? stdout : `${stdout}${stderr}`))
-      },
+  const { binary, root: cwd } = run
+  return new Promise((resolve, reject) => {
+    const guard = startingGuard(binary, () =>
+      execFile(
+        binary,
+        scaleArgs(run),
+        { cwd, maxBuffer: 16 * 1024 * 1024 },
+        (error, stdout, stderr) => {
+          if (error !== null && guard.pid === undefined)
+            reject(programCannotStart('guard', binary, error.message))
+          else resolve(reportOf(run.agent, error === null ? stdout : `${stdout}${stderr}`))
+        },
+      ),
     )
   })
 }

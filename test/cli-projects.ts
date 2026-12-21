@@ -62,7 +62,14 @@ function publishedOf(folder: string): string[] {
 function install(modules: string): void {
   const baori = join(repo, 'packages/baori')
   const contract = join(repo, 'packages/contract')
-  for (const part of ['bin', 'dist', 'package.json']) {
+  for (const part of [
+    'bin',
+    'dist',
+    'package.json',
+    'runtime-platforms.json',
+    'runtime-pin.json',
+    'release-key.pub',
+  ]) {
     cpSync(join(baori, part), join(modules, 'baori', part), { recursive: true })
   }
   for (const part of [...publishedOf(contract), 'package.json']) {

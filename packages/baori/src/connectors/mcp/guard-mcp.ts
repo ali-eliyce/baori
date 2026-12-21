@@ -1,7 +1,7 @@
-import { spawn } from 'node:child_process'
-
 import { mcpFailed, mcpGuardFailed } from '../../errors/connectors/mcp.js'
 import type { Listing } from './pin-file.js'
+import { programCannotStart } from '../../errors/programs/programs.js'
+import { spawnGuard } from '../../cli/program/child.js'
 
 /** How the framework reaches an MCP server: the guard's binary, the compiled connections and the keys. */
 export interface McpGuard {
@@ -34,21 +34,20 @@ interface Ended {
 }
 
 function run(guard: McpGuard, args: readonly string[], input: string): Promise<Ended> {
-  return new Promise((resolve) => {
-    const child = spawn(
+  return new Promise((resolve, reject) => {
+    const child = spawnGuard(
       guard.binary,
       ['mcp', args[0] ?? '', '--connections', guard.connections, ...args.slice(1)],
       {
         env: { ...guard.keys },
-        stdio: ['pipe', 'pipe', 'pipe'],
       },
     )
     const said = { out: '', err: '' }
     child.stdout.setEncoding('utf8').on('data', (chunk: string) => (said.out += chunk))
     child.stderr.setEncoding('utf8').on('data', (chunk: string) => (said.err += chunk))
     child.stdin.on('error', () => undefined)
-    child.once('error', () => {
-      resolve({ code: null, out: '', err: 'its binary could not start' })
+    child.once('error', (error) => {
+      reject(programCannotStart('guard', guard.binary, error.message))
     })
     child.once('close', (code) => {
       resolve({ code, ...said })
