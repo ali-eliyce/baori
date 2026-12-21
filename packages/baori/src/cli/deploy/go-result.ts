@@ -57,15 +57,18 @@ export function secretsOf(flags: DeployFlags, seams: DeploySeams): (string | und
   return [...credentials, env('BAORI_EGRET_KEY')]
 }
 
-/** The Go command's answer, or the failed step it names, with every secret hidden. */
+/**
+ * The Go command's answer, or the failed step it names, with every secret hidden. An answer of a command that then
+ * ended with an error or by a signal does not count.
+ */
 export function answered(ran: ToolResult, secrets: readonly (string | undefined)[]): GoResult {
   const result = parsed(ran)
-  if (result === undefined) {
+  if (result === undefined || (result.ok && ran.code !== 0)) {
     throw deployStepFailed({
       step: 'run the deploy command',
       code: 'deploy-failed',
       said: scrub(ran.stderr.trim() || 'it printed nothing', secrets),
-      recover: 'Check that Go is installed, then run baori deploy again: a rerun is safe.',
+      recover: 'Run the same command again: a rerun is safe.',
     })
   }
   if (!result.ok) {

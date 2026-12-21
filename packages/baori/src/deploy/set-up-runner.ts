@@ -41,6 +41,13 @@ function printedPin(stdout: string): string | undefined {
   }
 }
 
+/** Why there is no pin in the answer, with the last line the runner wrote to stderr when it failed. */
+function noPin({ code, stderr }: Awaited<ReturnType<GoRunner>>): string {
+  const said = code === 0 ? '' : (stderr.trim().split('\n').at(-1) ?? '')
+  const reason = 'the runner did not print the runtime pin it installs'
+  return said === '' ? reason : `${reason} (${said})`
+}
+
 const offeredOther = 'the runner offered a runtime that is not the one runtime-pin.json names'
 
 /**
@@ -61,9 +68,7 @@ export async function offeredRuntime(
   }
   const pin = printedPin(ran.stdout)
   if (pin === runtime) return
-  throw deployPinRefused(
-    pin === undefined ? 'the runner did not print the runtime pin it installs' : offeredOther,
-  )
+  throw deployPinRefused(pin === undefined ? noPin(ran) : offeredOther)
 }
 
 /** A runner whose printed runtime pin must be the one the shipped pin names; any other is refused before a build. */

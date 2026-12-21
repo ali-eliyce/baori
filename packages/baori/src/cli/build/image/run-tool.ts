@@ -1,8 +1,9 @@
 import { spawn } from 'node:child_process'
+import { constants } from 'node:os'
 
 import { environmentWith } from '../../../config.js'
 
-/** What an external tool said and how it ended. */
+/** What an external tool said and how it ended. A tool ended by a signal has a code above 128, never 0. */
 export interface ToolResult {
   readonly stdout: string
   readonly stderr: string
@@ -23,9 +24,21 @@ export type RunTool = (name: string, run: ToolRun) => Promise<ToolResult>
 const envOf = (run: ToolRun): NodeJS.ProcessEnv | undefined =>
   run.env === undefined ? undefined : environmentWith(run.env)
 
+/** Where a shell puts the codes of signals: a tool ended by signal n exits with this plus n. */
+const signalBase = 128
+
+/** The exit code and the added error line of a tool: its own code, or for a signal the shell's code and its name. */
+function endOf(name: string, code: number | null, signal: NodeJS.Signals | null) {
+  if (signal === null) return { code: code ?? 1, said: '' }
+  return {
+    code: signalBase + constants.signals[signal],
+    said: `${name} was ended by the signal ${signal}\n`,
+  }
+}
+
 /**
  * Runs one external tool to completion and gives its output and exit code, or rejects when the tool
- * is not on the PATH. This is the one place the image build spawns docker or cosign; every other
+ * is not on the PATH. When a signal ended it, stderr ends with a line that names the signal. This is the one place the image build spawns docker or cosign; every other
  * caller goes through a seam built on it.
  */
 export function runTool(name: string, run: ToolRun): Promise<ToolResult> {
@@ -45,8 +58,9 @@ export function runTool(name: string, run: ToolRun): Promise<ToolResult> {
     child.once('error', () => {
       reject(new Error(`${name} is not on your PATH`))
     })
-    child.once('close', (code) => {
-      resolve({ stdout: out.join(''), stderr: err.join(''), code: code ?? 0 })
+    child.once('close', (code, signal) => {
+      const end = endOf(name, code, signal)
+      resolve({ stdout: out.join(''), stderr: `${err.join('')}${end.said}`, code: end.code })
     })
   })
 }
