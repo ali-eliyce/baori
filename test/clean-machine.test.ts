@@ -1,7 +1,7 @@
 // The parts of the clean-machine check (scripts/clean-machine), each on its own: the registry and what the real npm
 // installs from it, on a small release made here, and how it drives a baori dev, on a small stand-in for it. The whole
-// check on the real tarballs is the clean-machine check of scripts/checks/stages.mjs; test/clean-machine-jobs.test.ts
-// holds that wiring.
+// check on the real tarballs is the clean-machine check of scripts/checks/stages.mjs; test/release-jobs.test.ts
+// holds that wiring, and test/clean-machine-drop.test.ts sees the check fail.
 import assert from 'node:assert/strict'
 import {
   chmodSync,
@@ -155,7 +155,7 @@ void test('AC-100: a lockfile made for the other system installs this system wit
   })
 })
 
-void test('AC-102 AC-70: outside the table, or with its runtime package missing, the install itself still passes', async () => {
+void test('AC-102: outside the table, or with its runtime package missing, the install itself still passes', async () => {
   await onMachine(async (machine) => {
     await machine.pass('npm install baori@0.1.2 --os=win32 --cpu=x64')
     assert.deepEqual(runtimes(machine), [])
