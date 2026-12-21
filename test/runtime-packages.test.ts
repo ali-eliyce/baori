@@ -76,6 +76,7 @@ const filesOf = (name: string) => {
   return tarballFiles(readFileSync(join(out, file)))
 }
 
+// A tagged pack needs the sha256 of both programs of each platform, as the build jobs give them.
 before(() => {
   for (const platform of platforms) {
     const folder = join(binaries, platformId(platform))
@@ -83,7 +84,6 @@ before(() => {
     for (const program of ['guard', 'deploy'])
       writeFileSync(join(folder, program), `${program} for ${platformId(platform)}\n`)
   }
-  // A tagged pack needs the sha256 of both programs of each platform, as the build jobs give them.
   const built = platforms.map((one) => {
     const both = ['guard', 'deploy'].map((program) =>
       sha256(readFileSync(join(binaries, platformId(one), program))),
