@@ -55,7 +55,7 @@ list (D-01M7Z0326703SRQY3RH9CPHGEE).
 
 `npm run contract:pack` (`scripts/contract-pack.mjs`) packs `@baori/contract`, `@baori/view` and `@baori/tokens`
 into `dist/contract-pack/` as gzipped tars with a fixed mtime, owner and mode and sorted entries, and writes
-`pins.json` with each package's version, file and sha256. Packing twice gives the same bytes. It refuses to overwrite a
+`pins.json` with each package's version, file and sha256. Packing twice on one machine gives the same bytes; on another machine the uncompressed tar is the same. It refuses to overwrite a
 file with other content, refuses a version whose `contract-v<version>` tag exists at another commit, and
 `--check` compares a fresh build with `pins.json`; `--verify <tgz>` refuses a tarball whose sha256 differs from its
 pin. Build the packages first (`npm run build`).

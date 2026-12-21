@@ -1,5 +1,6 @@
-// The tarball half of npm run contract:pack: the files a package ships and a gzipped tar of them that is the same
-// bytes on every machine, with a fixed mtime, owner and mode, sorted entries and the gzip OS byte set to unknown.
+// The tarball half of npm run contract:pack: the files a package ships and a gzipped tar of them. The tar is the same
+// bytes on every machine, with a fixed mtime, owner and mode and sorted entries; the compression around it may differ
+// between machines, so a released .tgz is never rebuilt to compare its sha256.
 import { Buffer } from 'node:buffer'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
