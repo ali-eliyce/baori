@@ -6,6 +6,7 @@
 //   --pack --binaries <dir> --out <dir> [--tag v<version>]
 //                                  the pack job: adds the runtime packages of the built binaries, and writes the
 //                                  tarballs with release.json, their sha256 list. Holds no right to publish.
+//                                  BAORI_RUNTIME_SHA256 holds the outputs of the build jobs, the sha256 of each program.
 //   --verified --tag v<version> --tarballs <dir>
 //                                  the publish job: checks those very files and sends what npm lacks, in dependency
 //                                  order, with provenance. It installs and builds nothing, so this path loads only
@@ -20,6 +21,7 @@ import { realIo } from './npm-release/io.mjs'
 import { readPackages } from './npm-release/order.mjs'
 import { inScratch, packRelease, writeRelease } from './npm-release/pack.mjs'
 import { release } from './npm-release/publish.mjs'
+import { refuseOtherPrograms } from './npm-release/runtime-packages.mjs'
 import {
   commonVersion,
   refuseLockfile,
@@ -31,15 +33,17 @@ import {
 
 /**
  * Stages and packs every package with the runtime packages of the built `binaries` into `out`, and records each
- * tarball's sha256. With a `tag` the packages must carry its version and the deploy pins must be filled. Sends nothing.
+ * tarball's sha256. With a `tag` the packages must carry its version and the deploy pins must be filled. `built` holds
+ * the sha256 of the programs from the build jobs, and a `tag` needs it. Sends nothing.
  */
-export const pack = ({ root, out, binaries, tag, io }) => {
+export const pack = ({ root, out, binaries, tag, built, io }) => {
   refusePrivate(readPackages(root))
   if (tag !== undefined) {
     refusePackages(releasePackages(root), tag, preLaunchOf(root))
     refusePins(io)
   }
   refuseLockfile(io)
+  if (tag !== undefined || built !== undefined) refuseOtherPrograms({ root, binaries, built })
   return writeRelease({ root, out, binaries, version: commonVersion(root) })
 }
 
@@ -63,6 +67,7 @@ const packCommand = async (args, root) => {
     out: resolve(option(args, '--out') ?? 'dist/npm-release'),
     binaries: resolve(option(args, '--binaries') ?? 'dist/runtime-binaries'),
     tag: option(args, '--tag'),
+    built: process.env.BAORI_RUNTIME_SHA256,
     io: packIo(root),
   })
   return packed.map((one) => `${one.sha256}  ${one.file}`).join('\n')

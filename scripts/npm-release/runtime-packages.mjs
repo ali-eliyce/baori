@@ -2,7 +2,14 @@
 // baori checks them with before each start. They exist only in the staged copy: a workspace package for another
 // platform would stop npm install in this repository.
 import { createHash } from 'node:crypto'
-import { chmodSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
 import { join } from 'node:path'
 
 import { platformId, platformsOf, PROGRAMS, runtimePackage } from './platforms.mjs'
@@ -45,6 +52,32 @@ const manifestOf = (platform, { version, baori }) => ({
 })
 
 const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
+
+const refuseProgram = (platform, said) => {
+  throw new Error(
+    `${said} for ${platform}, so nothing proves that these are the programs its build made: run all jobs of this run again.`,
+  )
+}
+
+/**
+ * Refuses programs other than the ones the build jobs made. `built` is the JSON of those jobs' outputs: for each
+ * platform the sha256 of the guard and of the deploy program. It comes from outside the artifacts that carry the
+ * programs, so an artifact replaced on the way is found.
+ */
+export const refuseOtherPrograms = ({ root, binaries, built }) => {
+  const outputs = JSON.parse(built || '{}')
+  for (const platform of platformsOf(root).map(platformId)) {
+    const given = outputs[platform] ?? ''
+    if (!/^[0-9a-f]{64} [0-9a-f]{64}$/.test(given))
+      refuseProgram(platform, `the build job gave no sha256 of both programs ("${given}")`)
+    const wanted = given.split(' ')
+    PROGRAMS.forEach((program, at) => {
+      const file = join(binaries, platform, program)
+      if (!existsSync(file)) refuseProgram(platform, `the ${program} is missing`)
+      if (sha256(file) !== wanted[at]) refuseProgram(platform, `the ${program} has another sha256`)
+    })
+  }
+}
 
 /** Writes one runtime package into the staged copy and gives it with the sha256 of each program. */
 const writeRuntimePackage = (platform, { binaries, into, release }) => {

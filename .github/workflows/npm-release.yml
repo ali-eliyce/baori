@@ -229,6 +229,12 @@ jobs:
     timeout-minutes: 8
     permissions:
       contents: read
+    # The matrix legs share these outputs, so each platform has its own name and sets only that one.
+    outputs:
+      darwin-arm64: ${{ steps.build.outputs.darwin-arm64 }}
+      darwin-x64: ${{ steps.build.outputs.darwin-x64 }}
+      linux-arm64: ${{ steps.build.outputs.linux-arm64 }}
+      linux-x64: ${{ steps.build.outputs.linux-x64 }}
     strategy:
       fail-fast: true
       matrix:
@@ -245,6 +251,7 @@ jobs:
           go-version-file: runtime/go.mod
           cache: false
       - name: Build the guard and the deploy program of this platform with the Go of runtime/go.mod
+        id: build
         env:
           BAORI_PLATFORM: ${{ matrix.platform }}
         run: node scripts/runtime-binaries.mjs --out dist/runtime-binaries --only "$BAORI_PLATFORM"
@@ -284,7 +291,9 @@ jobs:
           pattern: runtime-*
           path: dist/runtime-binaries
           merge-multiple: true
-      - name: Stage every package at the version of the tag and pack it
+      - name: Stage every package at the version of the tag and pack it, with the very programs the builds made
+        env:
+          BAORI_RUNTIME_SHA256: ${{ toJSON(needs.runtime-binaries.outputs) }}
         run: node scripts/npm-release.mjs --pack --tag "$GITHUB_REF_NAME" --binaries dist/runtime-binaries --out dist/npm-release
       - name: Give the sha256 of the record outside the artifact
         id: record

@@ -33,6 +33,7 @@ interface PackOptions {
   out: string
   binaries: string
   tag?: string
+  built?: string
   io: { lockfileCurrent: () => boolean; pinProblems: () => string[] }
 }
 
@@ -82,7 +83,21 @@ before(() => {
     for (const program of ['guard', 'deploy'])
       writeFileSync(join(folder, program), `${program} for ${platformId(platform)}\n`)
   }
-  packed = pack({ root: repoRoot, out, binaries, tag: `v${version}`, io })
+  // A tagged pack needs the sha256 of both programs of each platform, as the build jobs give them.
+  const built = platforms.map((one) => {
+    const both = ['guard', 'deploy'].map((program) =>
+      sha256(readFileSync(join(binaries, platformId(one), program))),
+    )
+    return [platformId(one), both.join(' ')]
+  })
+  packed = pack({
+    root: repoRoot,
+    out,
+    binaries,
+    tag: `v${version}`,
+    built: JSON.stringify(Object.fromEntries(built)),
+    io,
+  })
 })
 after(() => {
   rmSync(scratch, { recursive: true, force: true })

@@ -3,12 +3,21 @@
 // into <out>/<os>-<cpu>/. The same commit gives the same bytes in any folder (FR-35): no C library, no paths, no git
 // stamp, no build tag, and exactly the Go version of the toolchain line in runtime/go.mod.
 // Flags: --out <folder> (dist/runtime-binaries by default) and --only <os>-<cpu> for one platform. --twice builds that
-// platform two times, in two new folders with an empty build cache each, and fails when the bytes differ.
+// platform two times, in two new folders with an empty build cache each, and fails when the bytes differ. In a GitHub
+// job the sha256 of each platform's programs is also a step output named <os>-<cpu>, which the pack job checks.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import {
+  appendFileSync,
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
@@ -119,6 +128,23 @@ export const buildTwice = ({ root, only }) => {
   }
 }
 
+/** One output line per platform of the built files: <os>-<cpu>=<sha256 of the guard> <sha256 of the deploy program>. */
+export const outputLines = (files) => {
+  const digests = new Map()
+  for (const file of files) {
+    const platform = basename(dirname(file))
+    digests.set(platform, [...(digests.get(platform) ?? []), sha256(file)])
+  }
+  return [...digests].map(([platform, both]) => `${platform}=${both.join(' ')}\n`).join('')
+}
+
+const build = (options) => {
+  const files = buildBinaries(options)
+  const { GITHUB_OUTPUT } = process.env
+  if (GITHUB_OUTPUT !== undefined) appendFileSync(GITHUB_OUTPUT, outputLines(files))
+  return files
+}
+
 const option = (name) => {
   const at = process.argv.indexOf(name)
   return at === -1 ? undefined : process.argv[at + 1]
@@ -131,7 +157,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const only = option('--only')
     const said = process.argv.includes('--twice')
       ? buildTwice({ root, only: only ?? 'linux-x64' })
-      : buildBinaries({ root, out, only })
+      : build({ root, out, only })
     process.stdout.write(`${said.join('\n')}\n`)
   } catch (error) {
     process.stderr.write(`runtime-binaries: ${error.message}\n`)
