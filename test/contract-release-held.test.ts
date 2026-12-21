@@ -48,9 +48,8 @@ const { HELD_PACKAGES, preLaunchOf, tagFor } = await load<{
   preLaunchOf: (root: string) => boolean
   tagFor: (args: { version: string; wanted?: string; preLaunch: boolean }) => string
 }>('scripts/contract-pack/tag.mjs')
-const { PUBLISH, publishList, runChain, bumpPackages, changedFiles } = await load<{
+const { PUBLISH, runChain, bumpPackages, changedFiles } = await load<{
   PUBLISH: string[]
-  publishList: (list?: string[]) => string[]
   runChain: (args: Record<string, unknown>) => Promise<Outcome>
   bumpPackages: (result: Outcome, at: string) => string[]
   changedFiles: (result: Outcome) => string[]
@@ -296,7 +295,15 @@ void test('AC-7: after launch the same tree is refused because the held packages
   assert.deepEqual(calls, [])
 })
 
-void test('AC-10: the chain publish list still refuses packages/signer', () => {
-  assert.throws(() => publishList([...PUBLISH, 'packages/signer']), /released by hand/)
-  assert.ok(PUBLISH.every((dir) => !dir.startsWith('packages/signer')))
+void test('AC-10 AC-79 AC-82: after a chain bump of the real package tree the signer carries the common version and the release checks pass for the v* tag', async () => {
+  const root = publishTree(true)
+  const result = await chainBump(root, 'patch', preLaunchOf(root))
+  assert.equal(versionAt(root, 'packages/signer'), result.plan.next)
+  const packages = releasePackages(root)
+  assert.ok(packages.some((one) => one.dir === 'packages/signer'))
+  const real = releasePackages(repoRoot).map((one) => one.dir)
+  assert.deepEqual(packages.map((one) => one.dir).sort(), real.sort())
+  assert.doesNotThrow(() => {
+    refusePackages(packages, `v${result.plan.next}`, true)
+  })
 })
