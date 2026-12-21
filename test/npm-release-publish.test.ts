@@ -12,7 +12,7 @@ import {
 } from 'node:fs'
 import { builtinModules } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
-import { test } from 'node:test'
+import { before, test } from 'node:test'
 
 import {
   folder,
@@ -38,11 +38,20 @@ const { registryAt } = await load<{
 }>('scripts/npm-release/registry.mjs')
 
 const root = releaseRepo()
-const { dir, packages } = packed(root)
-const run = { root, tag: 'v1.2.0', verified: true, tarballs: dir }
-const names = packages.map((one) => one.name)
-const runtimes = names.filter((name) => name.startsWith('@baori/runtime-'))
-const all = names.map((name) => `${name}@1.2.0`)
+let dir: string
+let packages: ReturnType<typeof packed>['packages']
+let run: { root: string; tag: string; verified: boolean; tarballs: string }
+let names: string[]
+let runtimes: string[]
+let all: string[]
+// Packed in a hook, not at import, so a reader that only counts the tests of this file runs no npm.
+before(() => {
+  ;({ dir, packages } = packed(root))
+  run = { root, tag: 'v1.2.0', verified: true, tarballs: dir }
+  names = packages.map((one) => one.name)
+  runtimes = names.filter((name) => name.startsWith('@baori/runtime-'))
+  all = names.map((name) => `${name}@1.2.0`)
+})
 
 /** The folder of tarballs, copied so a test may change it. */
 const copied = (): string => {
