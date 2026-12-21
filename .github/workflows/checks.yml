@@ -33,6 +33,7 @@ jobs:
       view: ${{ steps.plan.outputs.view }}
       go_race: ${{ steps.plan.outputs.go_race }}
       listing: ${{ steps.plan.outputs.listing }}
+      pack: ${{ steps.plan.outputs.pack }}
       dockerproofs_rest: ${{ steps.plan.outputs.dockerproofs_rest }}
       builder_sandbox: ${{ steps.plan.outputs.builder_sandbox }}
     steps:
@@ -425,6 +426,93 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
 
+  pack:
+    needs: [scope, fast]
+    if: needs.scope.outputs.pack == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache: false
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: Build the programs of every platform once and pack the release
+        run: node scripts/checks.mjs --only pack --all
+      - name: Two builds of one platform in different folders with empty caches give the same bytes
+        run: node scripts/runtime-binaries.mjs --twice --only linux-x64
+      - name: Hand the tarballs on, with the programs inside them at mode 755
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-release
+          path: dist/npm-release
+          if-no-files-found: error
+          retention-days: 5
+
+  clean-machine:
+    needs: [scope, pack]
+    if: needs.scope.outputs.pack == 'true'
+    name: clean-machine (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: The tarballs the pack job made
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-release
+          path: dist/npm-release
+      - name: Install, build, dev and a run on fakes in a container with no Go, no git and no clone
+        run: node scripts/checks.mjs --only clean-machine --all
+
+  clean-machine-macos:
+    needs: [scope, pack]
+    if: needs.scope.outputs.pack == 'true'
+    runs-on: macos-15
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: The tarballs the pack job made
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-release
+          path: dist/npm-release
+      - name: The same walk on macOS, with programs this runner did not build
+        run: node scripts/checks.mjs --only clean-machine-macos --all
+      - name: The Intel programs of the release start too, under Rosetta
+        run: |
+          arch -x86_64 /usr/bin/true || softwareupdate --install-rosetta --agree-to-license
+          node scripts/clean-machine/start.mjs --platform darwin-x64
+
   crypto-swap-drill:
     needs: [scope, fast]
     if: needs.scope.outputs.reuse != 'true'
@@ -461,6 +549,9 @@ jobs:
         listing,
         dockerproofs,
         builder-sandbox,
+        pack,
+        clean-machine,
+        clean-machine-macos,
         crypto-swap-drill,
       ]
     if: always()

@@ -1,0 +1,59 @@
+{
+  "id": "D-01MABMP56CVPT32JH2858636KM",
+  "category": "spec.contradiction",
+  "title": "INV-2: which workflows may hold id-token: write",
+  "context": "The draft of invariant 2 says only the publish job holds id-token: write. That is false today: aws-sandbox-nightly.yml also holds it, to sign in to AWS, and test/aws-sandbox-workflow.test.ts asserts it. That file predates this change and does not publish to npm.",
+  "options": [
+    {
+      "option_key": "named-holders",
+      "label": "Limit npm-release.yml to its publish job, name the two known holders across all workflows, and add a test that fails on any other",
+      "one_line_preview": "Limit npm-release.yml to its publish job, name the two known holders across all workflows, and add a test that fails on any other",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "scoped-proposal",
+      "label": "Limit npm-release.yml to its publish job and say this change gives the permission to no other workflow",
+      "one_line_preview": "Limit npm-release.yml to its publish job and say this change gives the permission to no other workflow",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "remove-aws",
+      "label": "Keep the old sentence and remove the permission from the AWS sandbox workflow",
+      "one_line_preview": "Keep the old sentence and remove the permission from the AWS sandbox workflow",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-21T06:30:09.869Z",
+  "status": "resolved",
+  "change": "01MABJ7D9PDBRCZ313HMTZZXD8",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 67,
+    "none_reason": "D-01M86VQ1XA1R00257ZZRMBDH3B settled the exact permissions of the AWS workflow, and D-01MABM5ANVYM9KF0SSB6YDVD32 settled who may publish a placeholder. Neither says which workflows in total may hold id-token: write or how invariant 2 is worded."
+  },
+  "chosen": "named-holders",
+  "rationale": "RULING. INV-2 limits npm-release.yml and names every holder of the permission, and one test holds that list. The proposed sentence was close, but \"this change gives it to no other workflow\" stops meaning anything once this change is merged. The text is:\n\n\"INV-2: In npm-release.yml only the publish job holds id-token: write. That job installs no project dependency and runs no build and no package script; it runs only pinned actions, the pinned npm and the repository's own release script. Across all workflows the only holders of id-token: write are that job and aws-sandbox-nightly.yml, which uses it to sign in to AWS and publishes nothing; a test fails when any other workflow or job gets it.\"\n\nFacts checked on 21 December 2026. Of the seven workflows, exactly two ask for id-token: write: the publish job of npm-release.yml, and aws-sandbox-nightly.yml for its whole workflow, which has one job and starts only by hand. No workflow uses write-all. test/workflow-guard.test.ts checks this only inside npm-release.yml, so a new holder elsewhere would go unseen today. npm's trusted publisher is tied to the repository, the workflow file and, when set, the environment. The AWS workflow has another file name and no environment, so npm should refuse it for a package whose publisher names npm-release.yml and npm-publish. The settings of the packages already on npm cannot be read from here.\n\n1. High scalability: a new workflow is covered by the test without anyone remembering the rule. A justified holder is one line in the list.\n2. Easy maintenance: the sentence is true today and stays true after this change. The existing AWS test stays as it is.\n3. Cost effectiveness, for us and for customers: one short test that reads files, no fee, and nothing for customers.\n4. Ease of use: a failing test names the workflow and the job, so the developer knows what to justify or remove. The owner has no step.\n5. Security, for us: a job with this permission can prove to outside services that it is this repository, so each new one is a deliberate, reviewed choice. Security, for customers: code from dependencies and builds never runs where npm publishing is possible.\n\nGives up: a future workflow that needs the permission must also change the list. The AWS workflow keeps the permission while it runs test code; that risk is limited by its AWS roles and exists already.\n\nRejected options and what they would have cost. scoped-proposal: true now and no work, but it speaks only of this change, so a later holder would go unnoticed. remove-aws: the old sentence would become true, but the AWS sandbox run would lose its sign-in or need a stored AWS key, which is less safe, and a test and a workflow outside this change would have to be altered. It would also undo D-01M86VQ1XA1R00257ZZRMBDH3B, where the owner chose exactly this permission for the AWS workflow.\n\nRuled by the paqad chief architect, to whom the developer delegated the decisions of this change.",
+  "resolved_at": "2026-12-21T06:30:29.855Z",
+  "decision_id": "D-01MABMP56CVPT32JH2858636KM",
+  "fingerprint": "sha256:f958686e8288b96d9e154e461a1af12133ceb71722fd205fe6843df821c8a0f9",
+  "question": "INV-2: which workflows may hold id-token: write",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MABJ7D9PDBRCZ313HMTZZXD8",
+  "ttl_until": "2026-12-28T06:30:09.869Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "named-holders",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-21T06:30:29.855Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "RULING. INV-2 limits npm-release.yml and names every holder of the permission, and one test holds that list. The proposed sentence was close, but \"this change gives it to no other workflow\" stops meaning anything once this change is merged. The text is:\n\n\"INV-2: In npm-release.yml only the publish job holds id-token: write. That job installs no project dependency and runs no build and no package script; it runs only pinned actions, the pinned npm and the repository's own release script. Across all workflows the only holders of id-token: write are that job and aws-sandbox-nightly.yml, which uses it to sign in to AWS and publishes nothing; a test fails when any other workflow or job gets it.\"\n\nFacts checked on 21 December 2026. Of the seven workflows, exactly two ask for id-token: write: the publish job of npm-release.yml, and aws-sandbox-nightly.yml for its whole workflow, which has one job and starts only by hand. No workflow uses write-all. test/workflow-guard.test.ts checks this only inside npm-release.yml, so a new holder elsewhere would go unseen today. npm's trusted publisher is tied to the repository, the workflow file and, when set, the environment. The AWS workflow has another file name and no environment, so npm should refuse it for a package whose publisher names npm-release.yml and npm-publish. The settings of the packages already on npm cannot be read from here.\n\n1. High scalability: a new workflow is covered by the test without anyone remembering the rule. A justified holder is one line in the list.\n2. Easy maintenance: the sentence is true today and stays true after this change. The existing AWS test stays as it is.\n3. Cost effectiveness, for us and for customers: one short test that reads files, no fee, and nothing for customers.\n4. Ease of use: a failing test names the workflow and the job, so the developer knows what to justify or remove. The owner has no step.\n5. Security, for us: a job with this permission can prove to outside services that it is this repository, so each new one is a deliberate, reviewed choice. Security, for customers: code from dependencies and builds never runs where npm publishing is possible.\n\nGives up: a future workflow that needs the permission must also change the list. The AWS workflow keeps the permission while it runs test code; that risk is limited by its AWS roles and exists already.\n\nRejected options and what they would have cost. scoped-proposal: true now and no work, but it speaks only of this change, so a later holder would go unnoticed. remove-aws: the old sentence would become true, but the AWS sandbox run would lose its sign-in or need a stored AWS key, which is less safe, and a test and a workflow outside this change would have to be altered. It would also undo D-01M86VQ1XA1R00257ZZRMBDH3B, where the owner chose exactly this permission for the AWS workflow.\n\nRuled by the paqad chief architect, to whom the developer delegated the decisions of this change."
+  }
+}

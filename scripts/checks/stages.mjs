@@ -1,7 +1,8 @@
 // The one definition of Baori's checks (CI plan sections 2 and 3). The pre-push hook, Paqad's checks stage and CI all
 // run these stages through scripts/checks.mjs, in this order: a stage starts only when the one before it is green, the
 // checks inside a stage run side by side, and the first failure stops the rest. Each check runs in one stage only.
-// area says which changes need it (scripts/checks/scope.mjs): ts, go, docker or listing; all runs on every change.
+// area says which changes need it (scripts/checks/scope.mjs): ts, go, docker, release or listing; all runs on every
+// change. pack builds the release's tarballs once, and the two clean-machine checks install and walk those very files.
 // needs names what a laptop must have; a check whose need is missing is skipped there with the reason, never on CI.
 // Checks that share a serial key run one after another on a laptop: the Docker proofs share host ports and one compose
 // project, and they, the tooling, framework and view suites start real servers whose time limits starve when they share
@@ -50,6 +51,26 @@ export const STAGES = [
         serial: 'dev-server',
       },
       { name: 'go-race', run: 'npm run test:go', area: 'go', serial: 'dev-server' },
+      {
+        name: 'pack',
+        run: 'rm -rf dist/runtime-binaries dist/npm-release && node scripts/runtime-binaries.mjs --out dist/runtime-binaries && node scripts/npm-release.mjs --pack --binaries dist/runtime-binaries --out dist/npm-release',
+        area: 'release',
+        serial: 'dev-server',
+      },
+      {
+        name: 'clean-machine',
+        run: 'node scripts/clean-machine/container.mjs --tarballs dist/npm-release',
+        area: 'release',
+        needs: 'docker',
+        serial: 'dev-server',
+      },
+      {
+        name: 'clean-machine-macos',
+        run: 'node scripts/clean-machine/host.mjs --tarballs dist/npm-release',
+        area: 'release',
+        needs: 'macos',
+        serial: 'dev-server',
+      },
       { name: 'listing', run: 'npm run listing:check', area: 'listing' },
       {
         name: 'dockerproofs-rest',
