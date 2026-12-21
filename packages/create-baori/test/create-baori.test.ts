@@ -21,6 +21,19 @@ void test('AC-32 (PI-06): npm create baori passes its arguments unchanged to bao
   assert.deepEqual(seen, [['create', 'my app', '--draft', 'draft.json']])
 })
 
+void test('AC-56: npm create baori with no flag asks baori create to start with its first example', async () => {
+  const seen: (readonly string[])[] = []
+  for (const argv of [[], ['my-app']])
+    await createBaori(argv, io, (args) => {
+      seen.push(args)
+      return Promise.resolve(0)
+    })
+  assert.deepEqual(seen, [
+    ['create', '--starter'],
+    ['create', 'my-app', '--starter'],
+  ])
+})
+
 void test('AC-32: npm create baori loads the CLI entry of the installed baori package', async () => {
   const { main } = (await import(cliEntry())) as { main: Main }
   assert.equal(typeof main, 'function')

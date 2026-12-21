@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { before, mock, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { createCommand, createFlagsOf } from '../src/cli/create/create-command.js'
 import { CreateRefusal } from '../src/create/errors.js'
 import { shippedExamples } from '../src/create/example/examples.js'
-import { keep } from './cli-support.js'
+import { keep, type Kept } from './cli-support.js'
 import { scratch, seams, tree } from './create/create-support.js'
 
 const names = [
@@ -107,6 +107,90 @@ void test('an empty existing folder takes the example and the folder argument ma
   try {
     assert.equal(await run(['--example', 'support-triage'], dir.root), 0)
     assert.ok(existsSync(join(dir.root, 'agents/package.json')))
+  } finally {
+    dir.drop()
+  }
+})
+
+/** Runs baori create and keeps what it printed. */
+const started = async (args: string[], cwd: string): Promise<{ io: Kept; code: number }> => {
+  const io = keep(cwd)
+  return { io, code: await createCommand(createFlagsOf(args), io, seams()) }
+}
+
+void test('AC-56: in an empty folder it makes support-triage, says why first and ends with the next commands', async () => {
+  const dir = scratch()
+  try {
+    const { io, code } = await started(['--starter'], dir.root)
+    assert.equal(code, 0)
+    assert.deepEqual(readdirSync(dir.root), ['support-triage'])
+    assert.ok(existsSync(join(dir.root, 'support-triage/agents/baori.config.ts')))
+    const [first = ''] = io.lines
+    assert.match(first, /^No description was given, so this uses the support-triage example/)
+    for (const name of shippedExamples()) assert.ok(first.includes(name), name)
+    assert.match(first, /-- --example <name>.*-- --draft <file>/)
+    assert.match(
+      io.lines.at(-1) ?? '',
+      /^Next: cd support-triage\/agents, run npm install, then npx baori dev /,
+    )
+  } finally {
+    dir.drop()
+  }
+})
+
+void test('AC-56: a named folder gets the example, and AC-60 one that holds files is refused and untouched', async () => {
+  const dir = scratch()
+  try {
+    assert.equal((await started(['my-app', '--starter'], dir.root)).code, 0)
+    assert.ok(existsSync(join(dir.root, 'my-app/agents/baori.config.ts')))
+    for (const [folder, args] of [
+      ['taken', ['taken', '--starter']],
+      ['support-triage', ['--starter']],
+      ['other', ['other', '--example', 'acme-shop']],
+    ] as const) {
+      mkdirSync(join(dir.root, folder))
+      writeFileSync(join(dir.root, folder, 'mine.txt'), 'mine')
+      await assert.rejects(started([...args], dir.root), { code: 'create_folder_not_empty' })
+      assert.deepEqual(tree(join(dir.root, folder)), { 'mine.txt': 'mine' })
+    }
+  } finally {
+    dir.drop()
+  }
+})
+
+void test('AC-58: an earlier Baori project only gets its bundle file, from inside it or by its name', async () => {
+  const dir = scratch()
+  try {
+    for (const [name, at] of [
+      ['one', '.'],
+      ['two', 'agents'],
+    ] as const) {
+      const project = join(dir.root, name)
+      mkdirSync(join(project, at), { recursive: true })
+      writeFileSync(join(project, at, 'baori.config.ts'), 'export default {}\n')
+      const inside = name === 'one'
+      const { io, code } = await started(
+        inside ? ['--starter'] : [name, '--starter'],
+        inside ? project : dir.root,
+      )
+      assert.equal(code, 0)
+      assert.match(io.lines[0] ?? '', /^Added \.paqad\/configs\/bundle\.yaml to the Baori project/)
+      assert.equal(Object.keys(tree(project)).length, 2)
+    }
+  } finally {
+    dir.drop()
+  }
+})
+
+void test('AC-57: baori create with no flag still refuses, with the example command and every example', async () => {
+  const dir = scratch()
+  try {
+    await assert.rejects(started([], dir.root), (error: Error) => {
+      assert.match(error.message, /baori create my-app --example support-triage/)
+      for (const name of shippedExamples()) assert.ok(error.message.includes(name), name)
+      return true
+    })
+    assert.deepEqual(readdirSync(dir.root), [])
   } finally {
     dir.drop()
   }

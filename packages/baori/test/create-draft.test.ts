@@ -108,8 +108,13 @@ void test('AC-28: the limit is written in the currency units of its own currency
   }
 })
 
-void test('AC-28: create takes one folder and only --draft', () => {
+void test('AC-28 AC-59: create takes one folder and only --draft', () => {
   assert.throws(() => createFlagsOf(['a', 'b']), /baori create takes one folder/)
+  assert.throws(
+    () => createFlagsOf(['my-app', 'support-triage']),
+    /was given my-app, support-triage\. With npm create, put -- before the flags: npm create baori my-app -- --example support-triage/,
+    'AC-59',
+  )
   assert.throws(() => createFlagsOf(['--force']), /baori create takes a folder and --draft <file>/)
   assert.deepEqual(createFlagsOf(['x', '--draft', 'd.json']), { folder: 'x', draft: 'd.json' })
 })
