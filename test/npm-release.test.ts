@@ -18,9 +18,7 @@ interface Io {
 interface Release {
   releasePackages: (root: string) => { manifest: { version: string } }[]
   refusePackages: (packages: unknown[], tag: string, preLaunch: boolean) => void
-  dryRun: (options: { root: string; packedFiles: (dir: string) => string[] }) => {
-    packed: string[]
-  }
+  dryRun: (options: { root: string }) => { packed: string[] }
   release: (options: { root: string; tag: string; verified: boolean; io: Io }) => {
     published: string[]
     skipped: string[]
@@ -45,9 +43,13 @@ const repo = (overrides: Record<string, Record<string, unknown>> = {}): string =
   const root = mkdtempSync(join(tmpdir(), 'baori-release-'))
   made.push(root)
   const manifests: Record<string, Record<string, unknown>> = {
-    leaf: { name: '@x/leaf', version: '1.2.0', dependencies: { '@x/mid': '*', '@x/core': '*' } },
-    mid: { name: '@x/mid', version: '1.2.0', dependencies: { '@x/core': '*' } },
-    core: { name: '@x/core', version: '1.2.0' },
+    leaf: {
+      name: '@baori/leaf',
+      version: '1.2.0',
+      dependencies: { '@baori/mid': '*', '@baori/core': '*' },
+    },
+    mid: { name: '@baori/mid', version: '1.2.0', dependencies: { '@baori/core': '*' } },
+    core: { name: '@baori/core', version: '1.2.0' },
   }
   for (const [dir, manifest] of Object.entries(manifests)) {
     mkdirSync(join(root, 'packages', dir), { recursive: true })
@@ -129,7 +131,7 @@ void test('N-a AC-59: every refusal publishes nothing', () => {
       tag: 'v1.2.0',
       verified: true,
       lock: true,
-      message: /does not match the version of @x\/mid@1\.3\.0/,
+      message: /does not match the version of @baori\/mid@1\.3\.0/,
     },
     {
       name: 'still private',
@@ -137,7 +139,7 @@ void test('N-a AC-59: every refusal publishes nothing', () => {
       tag: 'v1.2.0',
       verified: true,
       lock: true,
-      message: /@x\/core is still private/,
+      message: /@baori\/core is still private/,
     },
     {
       name: 'stale lockfile',
@@ -178,11 +180,11 @@ void test('N-a AC-59: every refusal publishes nothing', () => {
 // @obligation AC-60 N-b
 void test('N-b AC-60: publish in order, re-run is clean', () => {
   const root = repo()
-  const { io, calls } = fake(root, { published: ['@x/mid@1.2.0'] })
+  const { io, calls } = fake(root, { published: ['@baori/mid@1.2.0'] })
   const first = release({ root, tag: 'v1.2.0', verified: true, io })
   assert.deepEqual(calls, ['packages/core', 'packages/leaf'])
-  assert.deepEqual(first.published, ['@x/core@1.2.0', '@x/leaf@1.2.0'])
-  assert.deepEqual(first.skipped, ['@x/mid@1.2.0'])
+  assert.deepEqual(first.published, ['@baori/core@1.2.0', '@baori/leaf@1.2.0'])
+  assert.deepEqual(first.skipped, ['@baori/mid@1.2.0'])
   const second = release({ root, tag: 'v1.2.0', verified: true, io })
   assert.deepEqual(second.published, [])
   assert.equal(calls.length, 2)
@@ -228,23 +230,19 @@ void test('AC-801 (A-02): the dry run fails when a packed tarball lacks its main
   const root = repo({
     leaf: { main: './dist/index.js', bin: { leaf: './bin/leaf.js' } },
   })
+  mkdirSync(join(root, 'packages/leaf/bin'))
+  writeFileSync(join(root, 'packages/leaf/bin/leaf.js'), '#!/usr/bin/env node\n')
   assert.throws(
-    () => dryRun({ root, packedFiles: () => ['package.json', 'bin/leaf.js'] }),
-    /@x\/leaf@1\.2\.0 would ship without dist\/index\.js/,
+    () => dryRun({ root }),
+    /@baori\/leaf@1\.2\.0 would ship without dist\/index\.js: build the package/,
   )
-  const core = repo({
-    core: { main: './dist/index.js' },
-    leaf: { bin: './bin/leaf.js' },
-  })
-  assert.throws(
-    () => dryRun({ root: core, packedFiles: () => ['package.json'] }),
-    /would ship without dist\/index\.js/,
-  )
-  const both = dryRun({
-    root,
-    packedFiles: () => ['package.json', 'dist/index.js', 'bin/leaf.js'],
-  })
-  assert.equal(both.packed.length, 3)
+  mkdirSync(join(root, 'packages/leaf/dist'))
+  writeFileSync(join(root, 'packages/leaf/dist/index.js'), 'export {}\n')
+  assert.deepEqual(dryRun({ root }).packed, [
+    '@baori/core@1.2.0',
+    '@baori/mid@1.2.0',
+    '@baori/leaf@1.2.0',
+  ])
 })
 
 interface DryRunRegistry {
@@ -286,14 +284,14 @@ void test('AC-1 AC-2: the dry run answers the same for a registry that holds eve
     {
       root: repo({ leaf: { main: './dist/index.js' } }),
       code: 1,
-      said: /@x\/leaf@1\.2\.0 would ship without dist\/index\.js/,
+      said: /@baori\/leaf@1\.2\.0 would ship without dist\/index\.js/,
     },
     {
       root: repo({ leaf: { bin: { leaf: './bin/leaf.js' } } }),
       code: 1,
-      said: /@x\/leaf@1\.2\.0 would ship without bin\/leaf\.js/,
+      said: /@baori\/leaf@1\.2\.0 would ship without bin\/leaf\.js/,
     },
-    { root: repo({ core: { private: true } }), code: 1, said: /@x\/core is still private/ },
+    { root: repo({ core: { private: true } }), code: 1, said: /@baori\/core is still private/ },
   ]
   for (const one of cases) {
     for (const registry of registries) {

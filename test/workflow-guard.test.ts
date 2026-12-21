@@ -205,13 +205,11 @@ void test('AC-57: the crypto nightly runs the swap drill and the end-date check 
 })
 
 interface DryRun {
-  dryRun: (options: { root: string; packedFiles?: (dir: string) => string[] }) => {
-    packed: string[]
-  }
+  dryRun: (options: { root: string }) => { packed: string[] }
 }
 
 // @obligation AC-64
-void test('AC-64 AC-10: packaging is dry-run on every build and never packs a held pin-path package before launch', async () => {
+void test('AC-64: packaging is dry-run on every build, for every public package and the held ones too, at one version', async () => {
   const ci = workflow(CI)
   assert.deepEqual(Object.keys(ci.on).sort(), ['pull_request', 'push'])
   assert.deepEqual(
@@ -243,18 +241,14 @@ void test('AC-64 AC-10: packaging is dry-run on every build and never packs a he
   )) as {
     readPackages: (at: string) => {
       dir: string
-      manifest: { name: string; version: string; private?: boolean }
+      manifest: { name: string; private?: boolean }
     }[]
   }
-  const { isHeld, preLaunchOf } = (await import(
-    pathToFileURL(join(root, 'scripts/contract-pack/tag.mjs')).href
-  )) as {
-    isHeld: (dir: string, preLaunch: boolean) => boolean
-    preLaunchOf: (at: string) => boolean
-  }
-  const preLaunch = preLaunchOf(root)
+  const { version } = JSON.parse(
+    readFileSync(join(root, 'packages/baori/package.json'), 'utf8'),
+  ) as { version: string }
   const wanted = readPackages(root)
-    .filter((one) => one.manifest.private !== true && !isHeld(one.dir, preLaunch))
-    .map((one) => `${one.manifest.name}@${one.manifest.version}`)
+    .filter((one) => one.manifest.private !== true)
+    .map((one) => `${one.manifest.name}@${version}`)
   assert.deepEqual([...packed].sort(), [...wanted].sort())
 })

@@ -2,17 +2,18 @@
 // Publishes every public workspace package under packages/ whose version is not on the registry yet, in
 // dependency order, with provenance. It runs from the npm-release workflow's publish job on a v<version> tag,
 // after the verify job passed. Authentication is the GitHub OIDC trusted publisher: no token is stored or read.
-// With --dry-run, as every CI build runs it, it packs every public package and checks the packed files. It asks the
-// registry nothing, so a version that is already on npm changes nothing. Before launch the held contract pin-path packages (HELD_PACKAGES in
-// scripts/contract-pack/tag.mjs) are left out of the version check, the dry run and the publish.
-import { execFileSync } from 'node:child_process'
+// With --dry-run, as every CI build runs it, it stages every public package at one exact version (stage.mjs), the held
+// contract pin-path packages included, packs each and checks the packed files. It asks the registry nothing, so a
+// version that is already on npm changes nothing. Before launch the held packages (HELD_PACKAGES in
+// scripts/contract-pack/tag.mjs) stay at 1.0.0 in the repository, so the version check leaves them out.
 import process from 'node:process'
-import { join, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { HELD_PACKAGES, isHeld, preLaunchOf } from './contract-pack/tag.mjs'
 import { realIo } from './npm-release/io.mjs'
 import { dependencyOrder, readPackages } from './npm-release/order.mjs'
+import { inScratch, packRelease } from './npm-release/pack.mjs'
 
 /**
  * The packages a release checks, packs and publishes: every package under packages/, without the held pin-path
@@ -43,14 +44,18 @@ const refuseRepository = ({ tag, verified, io }) => {
   }
 }
 
-/** Refuses private packages and any package whose version is not the tag's (held packages are filtered out before). */
-export const refusePackages = (packages, tag, preLaunch) => {
+const refusePrivate = (packages) => {
   const priv = packages.filter((one) => one.manifest.private === true)
   if (priv.length > 0) {
     throw new Error(
-      `${priv.map((one) => one.manifest.name).join(', ')} is still private: remove "private": true from each package.json before releasing.`,
+      `${priv.map((one) => one.manifest.name).join(', ')} is still private: remove "private": true from each package.json so it can be published.`,
     )
   }
+}
+
+/** Refuses private packages and any package whose version is not the tag's (held packages are filtered out before). */
+export const refusePackages = (packages, tag, preLaunch) => {
+  refusePrivate(packages)
   const version = tag.slice(1)
   const odd = packages.filter((one) => one.manifest.version !== version)
   if (odd.length > 0) {
@@ -80,54 +85,24 @@ export const refuse = ({ root, tag, verified, io }) => {
   return packages
 }
 
-/**
- * The files npm would pack for the package in dir, from npm's own dry run. Inside a workspace npm answers an object
- * keyed by package name; elsewhere, a list.
- */
-const packedFilesOf = (root, dir) => {
-  const out = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
-    cwd: join(root, dir),
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  const [info] = Object.values(JSON.parse(out))
-  return info.files.map((file) => file.path)
-}
-
-/** The main and bin targets a package.json names, as paths relative to the package. */
-const targetsOf = (manifest) => {
-  const bin = typeof manifest.bin === 'string' ? [manifest.bin] : Object.values(manifest.bin ?? {})
-  return [manifest.main, ...bin]
-    .filter((target) => typeof target === 'string')
-    .map((target) => target.replace(/^\.\//, ''))
-}
-
-/** Throws a sentence naming each main or bin target the packed files lack, so an unbuilt package never ships. */
-const refuseMissingTargets = (manifest, files) => {
-  const packed = new Set(files.map((file) => file.replace(/^package\//, '')))
-  const missing = targetsOf(manifest).filter((target) => !packed.has(target))
-  if (missing.length > 0) {
-    throw new Error(
-      `${manifest.name}@${manifest.version} would ship without ${missing.join(', ')}: build the package (npm run build) before packing, and list the folder in its files.`,
-    )
-  }
-}
-
-/** Packs every package without writing or sending anything, in dependency order, so packaging is proven on every build. */
-export const dryRun = ({ root, packedFiles = (dir) => packedFilesOf(root, dir) }) => {
+/** The one version the packages carry, held ones aside before launch; refused with the odd ones named. */
+const commonVersion = (root) => {
   const packages = releasePackages(root)
-  const priv = packages.filter((one) => one.manifest.private === true)
-  if (priv.length > 0) {
+  const versions = new Set(packages.map((one) => one.manifest.version))
+  if (versions.size !== 1) {
     throw new Error(
-      `${priv.map((one) => one.manifest.name).join(', ')} is still private: remove "private": true from each package.json so it can be published.`,
+      `the packages carry more than one version (${packages.map((one) => `${one.manifest.name}@${one.manifest.version}`).join(', ')}): set every package to the same version.`,
     )
   }
-  const packed = []
-  for (const one of dependencyOrder(packages)) {
-    refuseMissingTargets(one.manifest, packedFiles(one.dir))
-    packed.push(`${one.manifest.name}@${one.manifest.version}`)
-  }
-  return { packed }
+  return [...versions].join('')
+}
+
+/** Stages and packs every package, held ones too, without writing under root or sending anything. */
+export const dryRun = ({ root }) => {
+  refusePrivate(readPackages(root))
+  const version = commonVersion(root)
+  const packed = inScratch((out) => packRelease({ root, out, version }))
+  return { packed: packed.map((one) => `${one.name}@${one.version}`) }
 }
 
 /** Publishes the packages the registry lacks, in dependency order. Returns what it published and skipped. */

@@ -57,9 +57,7 @@ const { PUBLISH, runChain, bumpPackages, changedFiles } = await load<{
 const { refusePackages, releasePackages, dryRun, release } = await load<{
   refusePackages: (packages: Pkg[], tag: string, preLaunch: boolean) => void
   releasePackages: (root: string, preLaunch?: boolean) => Pkg[]
-  dryRun: (options: { root: string; packedFiles: (dir: string) => string[] }) => {
-    packed: string[]
-  }
+  dryRun: (options: { root: string }) => { packed: string[] }
   release: (options: { root: string; tag: string; verified: boolean; io: Io }) => {
     published: string[]
   }
@@ -252,22 +250,18 @@ const fakeIo = (root: string) => {
   return { io, calls }
 }
 
-void test('AC-6 AC-10: pre-launch, v1.2.0 passes with the held packages at 1.0.0 and neither publish nor dry run holds one', () => {
+void test('AC-6 AC-10: pre-launch, v1.2.0 passes with the held packages at 1.0.0, and the dry run packs them at 1.2.0', () => {
   const root = releaseRepo()
   const { io, calls } = fakeIo(root)
   const { published } = release({ root, tag: 'v1.2.0', verified: true, io })
   assert.deepEqual(published.sort(), ['@baori/baori@1.2.0', '@baori/brain@1.2.0'])
   assert.deepEqual(calls.sort(), ['packages/baori', 'packages/brain'])
-  const dryRunCalls: string[] = []
-  const { packed } = dryRun({
-    root,
-    packedFiles: (dir) => {
-      dryRunCalls.push(dir)
-      return ['package.json']
-    },
-  })
-  assert.deepEqual(packed.sort(), ['@baori/baori@1.2.0', '@baori/brain@1.2.0'])
-  assert.ok(dryRunCalls.every((dir) => !HELD_PACKAGES.includes(dir)))
+  const { packed } = dryRun({ root })
+  assert.deepEqual(
+    packed.sort(),
+    ['baori', 'brain', 'contract', 'tokens', 'view'].map((name) => `@baori/${name}@1.2.0`),
+  )
+  for (const dir of HELD_PACKAGES) assert.equal(versionAt(root, dir), '1.0.0', dir)
 })
 
 void test('AC-6: pre-launch, a non-held package off the tag is still refused, naming the pre-launch exemption', () => {

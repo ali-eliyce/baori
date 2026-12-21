@@ -2,7 +2,8 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-const DEPENDENCY_FIELDS = [
+/** Every field of a package.json that names other packages with a range. */
+export const DEPENDENCY_FIELDS = [
   'dependencies',
   'optionalDependencies',
   'peerDependencies',
