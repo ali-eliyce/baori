@@ -48,6 +48,17 @@ void test('AC-24: publish builds and installs nothing of the repository, and wai
   assert.deepEqual(jobIn(release, 'pack').permissions, { contents: 'read' })
 })
 
+void test('AC-26: the jobs that build and pack a release restore no cache', () => {
+  for (const flow of [ci(), release]) {
+    assert.equal(uses(jobIn(flow, 'runtime-binaries'), 'setup-go')?.cache, false)
+    for (const name of ['runtime-binaries', 'pack']) {
+      const job = jobIn(flow, name)
+      assert.equal(uses(job, 'setup-node')?.cache, undefined, name)
+      assert.equal(uses(job, 'cache'), undefined, name)
+    }
+  }
+})
+
 void test('AC-27: CI builds one platform twice in different folders with empty caches and compares', () => {
   assert.match(
     commands(jobIn(ci(), 'same-bytes')),

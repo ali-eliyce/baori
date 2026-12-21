@@ -448,7 +448,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: runtime/go.mod
-          cache-dependency-path: runtime/go.sum
+          cache: false
       - name: Build the guard and the deploy program of this platform with the Go of runtime/go.mod
         env:
           BAORI_PLATFORM: ${{ matrix.platform }}
@@ -512,7 +512,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: runtime/go.mod
-          cache-dependency-path: runtime/go.sum
+          cache: false
       - name: Two builds of one platform in different folders with empty caches give the same bytes
         run: node scripts/runtime-binaries.mjs --twice --only linux-x64
 
