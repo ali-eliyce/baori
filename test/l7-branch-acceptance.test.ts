@@ -50,6 +50,7 @@ const LATER = [
   '01M8ZXX2HN9Y017R16WYKCZJ11',
   '01M90W6FB0F2S8TTV2XRP3YW5H',
   '01M99A06WQKJFJACHJSSXE0XX1',
+  '01MABJ7D9PDBRCZ313HMTZZXD8',
 ]
 const TEST_FILE = /(\.test\.[cm]?[jt]sx?|_test\.go)$/
 const PINS_REPLACED = new Set([
@@ -136,6 +137,10 @@ const PINS_REPLACED = new Set([
   'AC-65: the memory wire has exactly the seven calls get, putIfVersion, delete, deleteSubject, listSubject, scanExpired and count',
   // memory_store_test.go: sealing moved to the stored memory key, so the name says so.
   'TestAc70LiveSealsAndDigestsWithTheKeysDerivedFromBAORIMEMORYKEY',
+  // The public install (01MABJ7D9PDBRCZ313HMTZZXD8): baori starts its checked guard, so these name the new refusals.
+  'a binary that cannot start is a stated stop',
+  'a guard that fails, prints no JSON or holds no answer is one sentence',
+  'AC-16: the runtime folder absent stops dev with its sentence',
 ])
 
 const titlesOf = (source: string): string[] => [

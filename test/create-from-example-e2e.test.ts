@@ -16,7 +16,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 
-import { fakePrograms, here, realPrograms } from './installed-runtime.js'
+import { fakePrograms, here, realPrograms } from './release-kit/installed-runtime.js'
 
 const repo = fileURLToPath(new URL('..', import.meta.url))
 const five = [

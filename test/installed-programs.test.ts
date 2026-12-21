@@ -29,7 +29,7 @@ import {
   realPrograms,
   runIn,
   withDecoys,
-} from './installed-runtime.js'
+} from './release-kit/installed-runtime.js'
 
 const support = join(repo, 'packages/baori/test/ship/release-support.ts')
 const { digestOf, releaseOf } = (await import(pathToFileURL(support).href)) as {

@@ -55,10 +55,7 @@ void test('input is written to the tool stdin', async () => {
 for (const signal of ['SIGKILL', 'SIGTERM'] as const) {
   void test(`AC-52: a tool ended by ${signal} gives a code that is not 0 and names the signal`, async () => {
     const got = await runTool('node', {
-      args: [
-        '-e',
-        `process.stderr.write("half ");process.kill(process.pid, "${signal}");setInterval(() => 0, 1000)`,
-      ],
+      args: ['-e', `process.stderr.write("half ");process.kill(process.pid, "${signal}")`],
     })
     assert.equal(got.code, 128 + constants.signals[signal])
     assert.match(got.stderr, new RegExp(`^half node was ended by the signal ${signal}\\n$`))

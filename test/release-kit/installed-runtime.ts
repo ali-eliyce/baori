@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const repo = fileURLToPath(new URL('..', import.meta.url))
+const repo = fileURLToPath(new URL('../..', import.meta.url))
 const programs = ['guard', 'deploy'] as const
 const version = (
   JSON.parse(readFileSync(join(repo, 'packages/baori/package.json'), 'utf8')) as { version: string }

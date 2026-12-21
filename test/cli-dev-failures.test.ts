@@ -16,7 +16,7 @@ import { afterEach, test } from 'node:test'
 
 import { isGone, startDev, stopLeftovers, type Dev } from './cli-harness.js'
 import { outsideProject, repoProject } from './cli-projects.js'
-import { giveRuntime, realPrograms, withDecoys } from './installed-runtime.js'
+import { giveRuntime, realPrograms, withDecoys } from './release-kit/installed-runtime.js'
 
 afterEach(stopLeftovers)
 

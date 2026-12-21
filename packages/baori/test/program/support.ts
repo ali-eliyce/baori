@@ -3,7 +3,7 @@ import { chmodSync, cpSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const own = join(import.meta.dirname, '..')
+const own = join(import.meta.dirname, '../..')
 export const version = '9.9.9'
 export const here = `${process.platform}-${process.arch}`
 const programs = ['guard', 'deploy'] as const

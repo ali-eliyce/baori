@@ -70,7 +70,7 @@ void test('AC-53: a deploy program ended by a signal fails baori deploy and name
   inShop(async (shop) => {
     await seedPolicy(shop.root)
     const killedAfter = (stdout: string): RunDeploy => {
-      const script = `process.stdout.write(${JSON.stringify(stdout)}, () => process.kill(process.pid, 'SIGKILL'));setInterval(() => 0, 1000)`
+      const script = `process.stdout.write(${JSON.stringify(stdout)}, () => process.kill(process.pid, 'SIGKILL'))`
       return () => runTool('node', { args: ['-e', script] })
     }
     const ended: [RunDeploy, string][] = [

@@ -23,7 +23,7 @@ import { runScale } from '../src/cli/test/scale-run.js'
 import { offeredRuntime } from '../src/deploy/set-up-runner.js'
 import type { Program } from '../src/errors/programs/programs.js'
 import { BuildError } from '../src/index.js'
-import { digestList, here, installed, version, type Installed } from './program-support.js'
+import { digestList, here, installed, version, type Installed } from './program/support.js'
 
 const made: string[] = []
 after(() => {
