@@ -4058,7 +4058,7 @@ Status: accepted. The developer handed the decisions to the paqad chief architec
   - _Ease of use:_ anyone can rebuild and compare.
   - _Security, us and customers:_ shipped programs get Go's patch fixes. The same commit gave the same bytes on macOS and in a Linux container for all eight files.
   - _Rejected:_ the Go of the runner.
-- **The build is split from the publish.** `runtime-binaries` and `pack` hold `contents: read`; `publish` builds and installs nothing of the repository, checks each sha256 and sends the ready tarballs. The sha256 of the list itself comes from the output of `pack`, outside the artifact, and the clean-machine jobs of the release check it too.
+- **The build is split from the publish.** `runtime-binaries` and `pack` hold `contents: read`; `publish` builds and installs nothing of the repository, checks each sha256 and sends the ready tarballs. The sha256 of the list itself comes from the output of `pack`, outside the artifact, and the clean-machine jobs check it too. In the same way `pack` checks each guard and deploy program against the sha256 that its build job gave as an output, one output for each platform, before it packs anything. The jobs of a pull request do the same, so the path is proven before a tag.
   - _Scalability:_ each platform builds in a job of its own.
   - _Maintenance:_ one more hand-over of files.
   - _Cost, us and customers:_ free runner minutes; each new job stops after 8 minutes.
