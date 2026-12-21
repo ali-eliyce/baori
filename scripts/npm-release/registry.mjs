@@ -35,15 +35,23 @@ const ask = async (address, wait) => {
   )
 }
 
-/** A registry at an address: what it holds of a package, or nothing for an unknown name, and the bytes of a tarball. */
-export const registryAt = (address = NPM_REGISTRY, wait = sleep) => ({
-  read: async (name) => {
-    const answer = await ask(`${address.replace(/\/$/, '')}/${name.replace('/', '%2f')}`, wait)
+/**
+ * A registry at an address: what it holds of a package, or nothing for an unknown name, npm's attestations of one
+ * version, and the bytes of a tarball.
+ */
+export const registryAt = (address = NPM_REGISTRY, wait = sleep) => {
+  const json = async (path) => {
+    const answer = await ask(`${address.replace(/\/$/, '')}/${path}`, wait)
     return answer.status === 404 ? undefined : answer.json()
-  },
-  tarball: async (url) => {
-    const answer = await ask(url, wait)
-    if (!answer.ok) throw new Error(`the registry has no file at ${url}: run the release again.`)
-    return Buffer.from(await answer.arrayBuffer())
-  },
-})
+  }
+  return {
+    read: (name) => json(name.replace('/', '%2f')),
+    attestations: (name, version) =>
+      json(`-/npm/v1/attestations/${name.replace('/', '%2f')}@${version}`),
+    tarball: async (url) => {
+      const answer = await ask(url, wait)
+      if (!answer.ok) throw new Error(`the registry has no file at ${url}: run the release again.`)
+      return Buffer.from(await answer.arrayBuffer())
+    },
+  }
+}
