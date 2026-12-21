@@ -4030,7 +4030,7 @@ Status: accepted. The developer handed the decisions to the paqad chief architec
   - _Ease of use:_ one number for `baori` and its signer.
   - _Security, us and customers:_ the signer handles customers' keys, so a person still merges every chain pull request and approves every publish.
   - _Rejected:_ a tag and path of its own, and a bump by hand.
-- **F6, pull request 150: its content is carried here.** The Paqad pin 1.136.2 and version 0.1.2 are commits of their own, made with the repository's tools. The owner closes PR 150.
+- **F6, pull request 150: its content is carried here.** The Paqad pin 1.136.2 and version 0.1.2 are commits of their own, made with the repository's tools. The owner closed PR 150 on 21 December 2026.
   - _Scalability:_ neutral.
   - _Maintenance:_ the bump and the release code are proven in one CI run.
   - _Cost, us and customers:_ one review less; customers get the fix sooner.
@@ -4058,7 +4058,7 @@ Status: accepted. The developer handed the decisions to the paqad chief architec
   - _Ease of use:_ anyone can rebuild and compare.
   - _Security, us and customers:_ shipped programs get Go's patch fixes. The same commit gave the same bytes on macOS and in a Linux container for all eight files.
   - _Rejected:_ the Go of the runner.
-- **The build is split from the publish.** `runtime-binaries` and `pack` hold `contents: read`; `publish` builds and installs nothing of the repository, checks each sha256 and sends the ready tarballs.
+- **The build is split from the publish.** `runtime-binaries` and `pack` hold `contents: read`; `publish` builds and installs nothing of the repository, checks each sha256 and sends the ready tarballs. The sha256 of the list itself comes from the output of `pack`, outside the artifact, and the clean-machine jobs of the release check it too.
   - _Scalability:_ each platform builds in a job of its own.
   - _Maintenance:_ one more hand-over of files.
   - _Cost, us and customers:_ free runner minutes; each new job stops after 8 minutes.
@@ -4098,7 +4098,7 @@ Status: accepted. The developer handed the decisions to the paqad chief architec
 - **Edits to earlier suites.** `cli-dev-failures.test.ts`, `cli-guard-process.test.ts` and `connector-guard-mcp.test.ts` each lose one title and name the new refusals of a checked guard. `workflow-guard.test.ts` AC-61 and AC-63, `npm-release.test.ts`, `contract-release-held.test.ts`, `phase-i-deploy-pin-wiring.test.ts`, `paqad-chain.test.ts` and `checks-runner.test.ts` state the new release, chain and check rules. `build-run-tool.test.ts`, `cli-ship-deploy.test.ts`, `create.test.ts`, `create-draft.test.ts`, `create-example.test.ts`, `create-baori.test.ts`, `create-from-example-e2e.test.ts`, `docker-pass-dev.test.ts`, `gitignore-above-app.test.ts` and `egret_asks_wiring_test.go` gain cases or follow a changed sentence.
 - **Supersedes or amends.** The earlier entries keep their text, as this log only grows at its end; read them with these notes:
   - **D-01M7WS5T4Q9PM1JPT92MCNRVFZ is superseded:** the hold from npm named after it has ended.
-  - **D-01M7Z7043YSWR1DDZHX3GGBD79 is amended:** Egret still pins these tarballs by their sha256, but the three packages are now on npm too, at the release's own 0.x version.
+  - **D-01M7Z7043YSWR1DDZHX3GGBD79 is amended:** Egret still pins these tarballs by their sha256, but the three packages go to npm too, from 0.1.2 on, at the release's own 0.x version.
   - **AF-D164 is amended:** the repository files, the schemas and the rc tags stay at 1.0.0 and change in place. Only the copy on npm carries the release's 0.x version, with no 24-month promise.
   - **AF-D132 is amended:** the chain sets the version of `@baori/signer`, never its code. A person still merges every chain pull request and approves every publish.
   - **The entry of 2026-12-08 on holding the contract packages is amended:** `HELD_PACKAGES` still keeps the chain from bumping the three packages, and a failed rc number is still never reused. npm-release now publishes the three, with the version of the release written only into the staged copy.
