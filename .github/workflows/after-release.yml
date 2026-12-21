@@ -22,7 +22,7 @@ jobs:
     if: github.repository == 'baori-ai/baori' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
     name: from-npm (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:

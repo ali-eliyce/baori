@@ -426,11 +426,80 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
 
+  runtime-binaries:
+    needs: [scope, fast]
+    if: needs.scope.outputs.pack == 'true'
+    name: runtime-binaries (${{ matrix.platform }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        platform: [darwin-arm64, darwin-x64, linux-arm64, linux-x64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache-dependency-path: runtime/go.sum
+      - name: Build the guard and the deploy program of this platform with the Go of runtime/go.mod
+        env:
+          BAORI_PLATFORM: ${{ matrix.platform }}
+        run: node scripts/checks.mjs --only runtime-binaries --all
+      - name: Hand the two programs to the pack job, which records their sha256 and packs them at mode 755
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runtime-${{ matrix.platform }}
+          path: dist/runtime-binaries
+          if-no-files-found: error
+          retention-days: 5
+
   pack:
+    needs: [scope, runtime-binaries]
+    if: needs.scope.outputs.pack == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: The programs of every platform, built once
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: runtime-*
+          path: dist/runtime-binaries
+          merge-multiple: true
+      - name: Stage every package at the next version and pack it
+        run: node scripts/checks.mjs --only pack --all
+      - name: Hand the tarballs on, with the programs inside them at mode 755
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-release
+          path: dist/npm-release
+          if-no-files-found: error
+          retention-days: 5
+
+  same-bytes:
     needs: [scope, fast]
     if: needs.scope.outputs.pack == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 8
     permissions:
       contents: read
     steps:
@@ -443,29 +512,16 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: runtime/go.mod
-          cache: false
-      - name: Install with no install scripts
-        run: npm ci --ignore-scripts
-      - name: Build the contract, the framework and the view
-        run: npm run build
-      - name: Build the programs of every platform once and pack the release
-        run: node scripts/checks.mjs --only pack --all
+          cache-dependency-path: runtime/go.sum
       - name: Two builds of one platform in different folders with empty caches give the same bytes
         run: node scripts/runtime-binaries.mjs --twice --only linux-x64
-      - name: Hand the tarballs on, with the programs inside them at mode 755
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: npm-release
-          path: dist/npm-release
-          if-no-files-found: error
-          retention-days: 5
 
   clean-machine:
     needs: [scope, pack]
     if: needs.scope.outputs.pack == 'true'
     name: clean-machine (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 8
     strategy:
       fail-fast: true
       matrix:
@@ -491,7 +547,7 @@ jobs:
     needs: [scope, pack]
     if: needs.scope.outputs.pack == 'true'
     runs-on: macos-15
-    timeout-minutes: 45
+    timeout-minutes: 8
     permissions:
       contents: read
     steps:
@@ -549,7 +605,9 @@ jobs:
         listing,
         dockerproofs,
         builder-sandbox,
+        runtime-binaries,
         pack,
+        same-bytes,
         clean-machine,
         clean-machine-macos,
         crypto-swap-drill,

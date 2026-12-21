@@ -161,7 +161,14 @@ void test('AC-63: the release gate runs as parallel slices of about ten minutes,
   const release = workflow(NPM_RELEASE)
   const slices = ['workspaces', 'framework', 'view', 'tooling', 'go']
   assert.deepEqual(jobOf(release, 'verify').needs, slices)
-  const after = ['verify', 'pack', 'clean-machine', 'clean-machine-macos', 'publish']
+  const after = [
+    'verify',
+    'runtime-binaries',
+    'pack',
+    'clean-machine',
+    'clean-machine-macos',
+    'publish',
+  ]
   assert.deepEqual(Object.keys(release.jobs).sort(), [...slices, ...after].sort())
   for (const name of slices) {
     const limit = jobOf(release, name)['timeout-minutes'] ?? Infinity

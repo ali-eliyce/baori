@@ -18,8 +18,8 @@ import { readPackages } from './npm-release/order.mjs'
 import { platformsOf, runtimePackage } from './npm-release/platforms.mjs'
 import { NPM_REGISTRY, registryAt } from './npm-release/registry.mjs'
 
-const LOOKS = 30
-const LOOK_EVERY_MS = 30_000
+const LOOKS = 12
+const LOOK_EVERY_MS = 10_000
 const LATEST = ['baori', 'create-baori']
 const HELD_AND_SIGNER = ['@baori/contract', '@baori/view', '@baori/tokens', '@baori/signer']
 

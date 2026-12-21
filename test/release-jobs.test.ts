@@ -50,7 +50,7 @@ void test('AC-24: publish builds and installs nothing of the repository, and wai
 
 void test('AC-27: CI builds one platform twice in different folders with empty caches and compares', () => {
   assert.match(
-    commands(jobIn(ci(), 'pack')),
+    commands(jobIn(ci(), 'same-bytes')),
     /node scripts\/runtime-binaries\.mjs --twice --only linux-x64/,
   )
 })
@@ -58,10 +58,10 @@ void test('AC-27: CI builds one platform twice in different folders with empty c
 void test('AC-71: the pull request packs once and hands the very tarballs to both clean-machine jobs, which the gate needs', () => {
   const pack = jobIn(ci(), 'pack')
   assert.match(commands(pack), /checks\.mjs --only pack --all/)
-  assert.match(
-    checkNamed('pack').run,
-    /runtime-binaries\.mjs --out .* && .*npm-release\.mjs --pack/,
-  )
+  assert.match(checkNamed('pack').run, /npm-release\.mjs --pack --binaries dist\/runtime-binaries/)
+  const built = jobIn(ci(), 'runtime-binaries')
+  assert.match(commands(built), /checks\.mjs --only runtime-binaries --all/)
+  assert.ok(pack.needs?.includes('runtime-binaries') === true)
   const given = uses(pack, 'upload-artifact')
   assert.equal(given?.path, 'dist/npm-release', 'only tarballs keep mode 755 in an artifact')
   for (const name of PROOFS) {
@@ -77,6 +77,19 @@ void test('AC-71: the pull request packs once and hands the very tarballs to bot
   }
   for (const name of ['pack', ...PROOFS])
     assert.ok(jobIn(ci(), 'gate').needs?.includes(name) === true, name)
+})
+
+void test('AC-71 AC-76: every job this change adds stops after eight minutes and may only read', () => {
+  const added = ['runtime-binaries', 'pack', ...PROOFS]
+  const jobs = [
+    ...added.map((name) => jobIn(release, name)),
+    ...[...added, 'same-bytes'].map((name) => jobIn(ci(), name)),
+    ...Object.values(workflow('after-release.yml').jobs),
+  ]
+  for (const job of jobs) {
+    assert.equal(job['timeout-minutes'], 8)
+    assert.deepEqual(job.permissions, { contents: 'read' })
+  }
 })
 
 void test('AC-72: a change to a package, the runtime, an example or the release scripts asks for the clean machine', async () => {
@@ -104,7 +117,7 @@ void test('AC-72: a change to a package, the runtime, an example or the release 
 
 void test('AC-73 AC-74 AC-75: each platform is started: macOS from a Linux build, arm64 Linux on its own runner, Intel under Rosetta', () => {
   for (const flow of [ci(), release]) {
-    assert.equal(jobIn(flow, 'pack')['runs-on'], 'ubuntu-latest')
+    assert.equal(jobIn(flow, 'runtime-binaries')['runs-on'], 'ubuntu-latest')
     const mac = jobIn(flow, 'clean-machine-macos')
     assert.match(mac['runs-on'], /^macos-\d+$/)
     assert.match(commands(mac), /clean-machine\/start\.mjs --platform darwin-x64/)

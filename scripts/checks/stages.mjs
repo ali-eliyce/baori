@@ -2,7 +2,7 @@
 // run these stages through scripts/checks.mjs, in this order: a stage starts only when the one before it is green, the
 // checks inside a stage run side by side, and the first failure stops the rest. Each check runs in one stage only.
 // area says which changes need it (scripts/checks/scope.mjs): ts, go, docker, release or listing; all runs on every
-// change. pack builds the release's tarballs once, and the two clean-machine checks install and walk those very files.
+// change. runtime-binaries and pack make the release's tarballs once, and the two clean-machine checks walk those files.
 // needs names what a laptop must have; a check whose need is missing is skipped there with the reason, never on CI.
 // Checks that share a serial key run one after another on a laptop: the Docker proofs share host ports and one compose
 // project, and they, the tooling, framework and view suites start real servers whose time limits starve when they share
@@ -52,8 +52,14 @@ export const STAGES = [
       },
       { name: 'go-race', run: 'npm run test:go', area: 'go', serial: 'dev-server' },
       {
+        name: 'runtime-binaries',
+        run: 'rm -rf dist/runtime-binaries && node scripts/runtime-binaries.mjs --out dist/runtime-binaries ${BAORI_PLATFORM:+--only $BAORI_PLATFORM}',
+        area: 'release',
+        serial: 'dev-server',
+      },
+      {
         name: 'pack',
-        run: 'rm -rf dist/runtime-binaries dist/npm-release && node scripts/runtime-binaries.mjs --out dist/runtime-binaries && node scripts/npm-release.mjs --pack --binaries dist/runtime-binaries --out dist/npm-release',
+        run: 'rm -rf dist/npm-release && node scripts/npm-release.mjs --pack --binaries dist/runtime-binaries --out dist/npm-release',
         area: 'release',
         serial: 'dev-server',
       },
