@@ -52,6 +52,7 @@
     "README.md",
     "release-key.pub",
     "runtime-pin.json",
+    "runtime-platforms.json",
     "tsconfig.starter.json"
   ],
   "sideEffects": false,

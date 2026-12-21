@@ -1,7 +1,7 @@
 // Packs the staged copy into the tarballs a release publishes and checks each one from its own bytes: the manifest inside
 // it, its exact Baori ranges and the files its main and bin name.
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
@@ -75,6 +75,25 @@ export const inScratch = (work) => {
   }
 }
 
-/** Stages every package under `root` at `version` and packs it into `out`. */
-export const packRelease = ({ root, out, version }) =>
-  inScratch((into) => packStaged({ into, packages: stage({ root, into, version }), out, version }))
+/** Stages every package under `root` at `version`, with the runtime packages when binaries are given, and packs it. */
+export const packRelease = ({ root, out, version, binaries }) =>
+  inScratch((into) =>
+    packStaged({ into, packages: stage({ root, into, version, binaries }), out, version }),
+  )
+
+/** The file beside the tarballs that names each one with its sha256, in publish order. */
+export const RECORD = 'release.json'
+
+/**
+ * The pack job: packs the release into the empty folder `out` and records each tarball's sha256, so the publish job
+ * and the clean-machine check use these very files. Refuses a folder that already holds anything.
+ */
+export const writeRelease = ({ root, out, version, binaries }) => {
+  mkdirSync(out, { recursive: true })
+  if (readdirSync(out).length > 0) {
+    throw new Error(`${out} is not empty: remove it, so no old tarball is taken for a new one.`)
+  }
+  const packages = packRelease({ root, out, version, binaries })
+  writeFileSync(join(out, RECORD), `${JSON.stringify({ version, packages }, null, 2)}\n`)
+  return packages
+}

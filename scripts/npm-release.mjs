@@ -13,7 +13,7 @@ import { pathToFileURL } from 'node:url'
 import { HELD_PACKAGES, isHeld, preLaunchOf } from './contract-pack/tag.mjs'
 import { realIo } from './npm-release/io.mjs'
 import { dependencyOrder, readPackages } from './npm-release/order.mjs'
-import { inScratch, packRelease } from './npm-release/pack.mjs'
+import { inScratch, packRelease, writeRelease } from './npm-release/pack.mjs'
 
 /**
  * The packages a release checks, packs and publishes: every package under packages/, without the held pin-path
@@ -65,23 +65,31 @@ export const refusePackages = (packages, tag, preLaunch) => {
   }
 }
 
-/** Throws the first refusal as a sentence that names the fix. Publishes nothing. */
-export const refuse = ({ root, tag, verified, io }) => {
-  refuseRepository({ tag, verified, io })
+const refusePins = (io) => {
   const pins = io.pinProblems?.() ?? []
   if (pins.length > 0) {
     throw new Error(
       `the deploy pins are not ready: ${pins.join('; ')}. Fill them with node scripts/deploy-pin.mjs fill (an owner step), then tag again.`,
     )
   }
-  const preLaunch = preLaunchOf(root)
-  const packages = releasePackages(root, preLaunch)
-  refusePackages(packages, tag, preLaunch)
+}
+
+const refuseLockfile = (io) => {
   if (!io.lockfileCurrent()) {
     throw new Error(
       'package-lock.json is out of date: run npm install, commit the lockfile and tag again.',
     )
   }
+}
+
+/** Throws the first refusal as a sentence that names the fix. Publishes nothing. */
+export const refuse = ({ root, tag, verified, io }) => {
+  refuseRepository({ tag, verified, io })
+  refusePins(io)
+  const preLaunch = preLaunchOf(root)
+  const packages = releasePackages(root, preLaunch)
+  refusePackages(packages, tag, preLaunch)
+  refuseLockfile(io)
   return packages
 }
 
@@ -95,6 +103,20 @@ const commonVersion = (root) => {
     )
   }
   return [...versions].join('')
+}
+
+/**
+ * Stages and packs every package with the runtime packages of the built `binaries` into `out`, and records each
+ * tarball's sha256. With a `tag` the packages must carry its version and the deploy pins must be filled. Sends nothing.
+ */
+export const pack = ({ root, out, binaries, tag, io = realIo(root) }) => {
+  refusePrivate(readPackages(root))
+  if (tag !== undefined) {
+    refusePackages(releasePackages(root), tag, preLaunchOf(root))
+    refusePins(io)
+  }
+  refuseLockfile(io)
+  return writeRelease({ root, out, binaries, version: commonVersion(root) })
 }
 
 /** Stages and packs every package, held ones too, without writing under root or sending anything. */
@@ -127,26 +149,35 @@ const option = (args, name) => {
   return at < 0 ? undefined : args[at + 1]
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const args = process.argv.slice(2)
-  try {
-    if (args.includes('--dry-run')) {
-      const { packed } = dryRun({ root: resolve(option(args, '--root') ?? '.') })
-      process.stdout.write(
-        `npm-release: dry run packed ${packed.length} packages, published none\n`,
-      )
-      process.exit(0)
-    }
-    const { published, skipped } = release({
-      root: resolve(option(args, '--root') ?? '.'),
-      tag: option(args, '--tag') ?? process.env.GITHUB_REF_NAME,
-      verified: args.includes('--verified'),
+/** Runs the one command the flags name and gives what it says. */
+const run = (args) => {
+  const root = resolve(option(args, '--root') ?? '.')
+  if (args.includes('--dry-run')) {
+    const { packed } = dryRun({ root })
+    return `npm-release: dry run packed ${packed.length} packages, published none`
+  }
+  if (args.includes('--pack')) {
+    const packed = pack({
+      root,
+      out: resolve(option(args, '--out') ?? 'dist/npm-release'),
+      binaries: resolve(option(args, '--binaries') ?? 'dist/runtime-binaries'),
+      tag: option(args, '--tag'),
     })
-    process.stdout.write(
-      `npm-release: published ${published.length}, already on the registry ${skipped.length}\n`,
-    )
+    return packed.map((one) => `${one.sha256}  ${one.file}`).join('\n')
+  }
+  const { published, skipped } = release({
+    root,
+    tag: option(args, '--tag') ?? process.env.GITHUB_REF_NAME,
+    verified: args.includes('--verified'),
+  })
+  return `npm-release: published ${published.length}, already on the registry ${skipped.length}`
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  try {
+    process.stdout.write(`${run(process.argv.slice(2))}\n`)
   } catch (error) {
     process.stderr.write(`npm-release: ${error.message}\n`)
-    process.exit(1)
+    process.exitCode = 1
   }
 }

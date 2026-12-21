@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path'
 
 import { shipExamples } from '../../packages/baori/scripts/ship-examples.mjs'
 import { DEPENDENCY_FIELDS, readPackages } from './order.mjs'
+import { withRuntime } from './runtime-packages.mjs'
 
 const isBaori = (name) => name === 'baori' || name.startsWith('@baori/')
 
@@ -65,9 +66,10 @@ const shipsExamples = (root, { manifest }) =>
 
 /**
  * Writes the staged copy of every package under `root` into the empty folder `into`, at the release `version`, and
- * gives the staged packages. Nothing under `root` is written.
+ * gives the staged packages. With the folder of built `binaries` it adds the runtime packages and baori's digest list.
+ * Nothing under `root` is written.
  */
-export const stage = ({ root, into, version }) => {
+export const stage = ({ root, into, version, binaries }) => {
   const packages = readPackages(root)
   const listed = new Map(
     npmPack(root, { dirs: packages.map((one) => one.dir), args: ['--dry-run'] }).map((one) => [
@@ -75,14 +77,16 @@ export const stage = ({ root, into, version }) => {
       one.files.map((file) => file.path),
     ]),
   )
-  return packages.map((one) => {
+  const staged = packages.map((one) => {
     const { dir, manifest } = one
     copyPackage({ root, into, one, files: listed.get(manifest.name) ?? [] })
     if (shipsExamples(root, one))
       shipExamples(undefined, { out: join(into, dir, EXAMPLES), version })
-    const staged = publishedManifest(manifest, version)
+    const published = publishedManifest(manifest, version)
     mkdirSync(join(into, dir), { recursive: true })
-    writeFileSync(join(into, dir, 'package.json'), `${JSON.stringify(staged, null, 2)}\n`)
-    return { dir, manifest: staged }
+    writeFileSync(join(into, dir, 'package.json'), `${JSON.stringify(published, null, 2)}\n`)
+    return { dir, manifest: published }
   })
+  if (binaries === undefined) return staged
+  return withRuntime({ root, into, version, binaries, packages: staged })
 }

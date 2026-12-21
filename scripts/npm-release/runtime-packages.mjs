@@ -1,0 +1,92 @@
+// The runtime packages of a release: one per platform with the ready guard and deploy program, and the digest list
+// baori checks them with before each start. They exist only in the staged copy: a workspace package for another
+// platform would stop npm install in this repository.
+import { createHash } from 'node:crypto'
+import { chmodSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { platformId, platformsOf, PROGRAMS, runtimePackage } from './platforms.mjs'
+
+export const DIGESTS_FILE = 'runtime-digests.json'
+
+const EXECUTABLE = 0o755
+
+/** The two files the deploy program embeds, which baori ships its own copy of. */
+const PIN_FILES = ['runtime-pin.json', 'release-key.pub']
+
+/** Refuses a baori whose runtime pin or release key is not the one its deploy program was built with. */
+export const refuseOtherPins = (root) => {
+  const differs = PIN_FILES.filter((file) => {
+    const [baori, deploy] = ['packages/baori', 'runtime/cmd/deploy'].map((dir) =>
+      readFileSync(join(root, dir, file)),
+    )
+    return !baori.equals(deploy)
+  })
+  if (differs.length > 0) {
+    throw new Error(
+      `${differs.join(' and ')} in packages/baori and in runtime/cmd/deploy are not the same: run node scripts/deploy-pin.mjs fill, commit both copies and release again.`,
+    )
+  }
+}
+
+const readmeOf = ({ os, cpu }) =>
+  `# Baori runtime for ${os}-${cpu}\n\nThe ready guard and deploy program of Baori for this platform. The baori package installs it and checks both files before each start. There is nothing to use here directly: install baori.\n`
+
+const manifestOf = (platform, { version, baori }) => ({
+  name: runtimePackage(platform),
+  version,
+  description: `The ready guard and deploy program of Baori for ${platformId(platform)}.`,
+  license: baori.license,
+  repository: { type: baori.repository.type, url: baori.repository.url },
+  os: [platform.os],
+  cpu: [platform.cpu],
+  files: PROGRAMS,
+  preferUnplugged: true,
+})
+
+const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
+
+/** Writes one runtime package into the staged copy and gives it with the sha256 of each program. */
+const writeRuntimePackage = (platform, { binaries, into, release }) => {
+  const dir = `packages/runtime-${platformId(platform)}`
+  mkdirSync(join(into, dir), { recursive: true })
+  const digests = PROGRAMS.map((program) => {
+    const file = join(into, dir, program)
+    copyFileSync(join(binaries, platformId(platform), program), file)
+    chmodSync(file, EXECUTABLE)
+    return [program, sha256(file)]
+  })
+  const manifest = manifestOf(platform, release)
+  writeFileSync(join(into, dir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+  writeFileSync(join(into, dir, 'README.md'), readmeOf(platform))
+  return { dir, manifest, digests: Object.fromEntries(digests) }
+}
+
+/**
+ * Adds the runtime packages to a staged copy: writes one per platform from the built binaries, gives baori its digest
+ * list and lists each in baori's optionalDependencies at the exact version. Gives every staged package.
+ */
+export const withRuntime = ({ root, into, version, binaries, packages }) => {
+  refuseOtherPins(root)
+  const baori = packages.find((one) => one.manifest.name === 'baori')
+  const platforms = platformsOf(root)
+  const release = { version, baori: baori.manifest }
+  const made = platforms.map((one) => writeRuntimePackage(one, { binaries, into, release }))
+  const digests = Object.fromEntries(
+    platforms.map((platform, at) => [platformId(platform), made[at].digests]),
+  )
+  writeFileSync(
+    join(into, baori.dir, DIGESTS_FILE),
+    `${JSON.stringify({ version, platforms: digests }, null, 2)}\n`,
+  )
+  const manifest = {
+    ...baori.manifest,
+    files: [...baori.manifest.files, DIGESTS_FILE],
+    optionalDependencies: Object.fromEntries(made.map((one) => [one.manifest.name, version])),
+  }
+  writeFileSync(join(into, baori.dir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`)
+  return [
+    ...packages.map((one) => (one === baori ? { dir: baori.dir, manifest } : one)),
+    ...made.map(({ dir, manifest: own }) => ({ dir, manifest: own })),
+  ]
+}
