@@ -1,4 +1,5 @@
 <!-- paqad:tech-debt:start -->
+- [TD-01MAC3K1AAA39YTJT3Q4S04R8E](TD-01MAC3K1AAA39YTJT3Q4S04R8E.md) (debt, low): The guard calls itself 0.1.0 in every release
 - [TD-01MABTKYH7VMY8Q318494VDS92](TD-01MABTKYH7VMY8Q318494VDS92.md) (debt, medium): The contract-oci job packs the contract again instead of using the released files
 - [TD-01MABTKX1CAWYNVVV0J6JG6VE0](TD-01MABTKX1CAWYNVVV0J6JG6VE0.md) (debt, low): Older checks and release jobs may run longer than 8 minutes
 - [TD-01MABTKVBHFMJ0NACC3S3X81KA](TD-01MABTKVBHFMJ0NACC3S3X81KA.md) (follow-up, low): baori/deploy exports no ready runner of the installed deploy program
@@ -155,13 +156,13 @@
 
 ## Counts
 
-Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 152 open, 163 closed. Closed entries leave the list above.
+Re-triaged from the TD files by hardening sweep 2 on 14 November 2026: 153 open, 163 closed. Closed entries leave the list above.
 
 | Severity | Open |
 | -------- | ---- |
 | high     | 1    |
 | medium   | 24   |
-| low      | 127  |
+| low      | 128  |
 
 ## Re-rated as features
 
