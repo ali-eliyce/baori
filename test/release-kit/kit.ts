@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after } from 'node:test'
@@ -30,6 +31,7 @@ interface Run {
   readonly tag: string
   readonly verified: boolean
   readonly tarballs: string
+  readonly record: string | undefined
   readonly io: Io
 }
 
@@ -109,6 +111,12 @@ export function releaseRepo({
   git(root, ['update-ref', 'refs/remotes/origin/main', 'HEAD'])
   return root
 }
+
+/** The sha256 of the record beside the tarballs, as the pack job gives it in its output. */
+export const recordOf = (dir: string): string =>
+  createHash('sha256')
+    .update(readFileSync(join(dir, 'release.json')))
+    .digest('hex')
 
 /** Packs that repository as the pack job does, with small stand-ins for the programs, and gives the tarball folder. */
 export function packed(root: string, word = 'program'): { dir: string; packages: Packed[] } {

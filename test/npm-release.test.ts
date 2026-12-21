@@ -86,7 +86,14 @@ void test('N-a AC-59: every refusal of the publish job comes before the first pu
   ]
   for (const { root, tag = 'v1.2.0', verified = true, message } of cases) {
     const npm = await registry(root)
-    const ended = releaseTo({ root, tag, verified, tarballs: join(root, 'none'), io: npm.io })
+    const ended = releaseTo({
+      root,
+      tag,
+      verified,
+      tarballs: join(root, 'none'),
+      record: undefined,
+      io: npm.io,
+    })
     await assert.rejects(ended, message)
     assert.deepEqual(npm.calls, [], String(message))
   }

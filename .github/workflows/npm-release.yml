@@ -256,6 +256,8 @@ jobs:
           if-no-files-found: error
           retention-days: 5
 
+  # The sha256 of release.json leaves this job as an output, which no other job can replace, while an artifact can be.
+  # The clean-machine jobs and the publish refuse tarballs whose record is another one.
   pack:
     needs: runtime-binaries
     if: github.repository == 'baori-ai/baori'
@@ -263,6 +265,8 @@ jobs:
     timeout-minutes: 8
     permissions:
       contents: read
+    outputs:
+      record: ${{ steps.record.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -282,6 +286,9 @@ jobs:
           merge-multiple: true
       - name: Stage every package at the version of the tag and pack it
         run: node scripts/npm-release.mjs --pack --tag "$GITHUB_REF_NAME" --binaries dist/runtime-binaries --out dist/npm-release
+      - name: Give the sha256 of the record outside the artifact
+        id: record
+        run: echo "sha256=$(sha256sum dist/npm-release/release.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - name: Hand the tarballs on, with the programs inside them at mode 755
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -315,6 +322,8 @@ jobs:
           name: npm-release
           path: dist/npm-release
       - name: Install, build, dev and a run on fakes in a container with no Go, no git and no clone
+        env:
+          BAORI_RELEASE_RECORD: ${{ needs.pack.outputs.record }}
         run: node scripts/checks.mjs --only clean-machine --all
 
   clean-machine-macos:
@@ -337,6 +346,8 @@ jobs:
           name: npm-release
           path: dist/npm-release
       - name: The same walk on macOS, with programs this runner did not build
+        env:
+          BAORI_RELEASE_RECORD: ${{ needs.pack.outputs.record }}
         run: node scripts/checks.mjs --only clean-machine-macos --all
       - name: The Intel programs of the release start too, under Rosetta
         run: |
@@ -369,4 +380,6 @@ jobs:
           name: npm-release
           path: dist/npm-release
       - name: Check the tarballs and publish what the registry lacks, with provenance
+        env:
+          BAORI_RELEASE_RECORD: ${{ needs.pack.outputs.record }}
         run: node scripts/npm-release.mjs --verified --tag "$GITHUB_REF_NAME" --tarballs dist/npm-release

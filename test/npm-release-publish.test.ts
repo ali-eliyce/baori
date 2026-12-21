@@ -19,6 +19,7 @@ import {
   git,
   load,
   packed,
+  recordOf,
   release,
   releaseRepo,
   repoRoot,
@@ -40,14 +41,14 @@ const { registryAt } = await load<{
 const root = releaseRepo()
 let dir: string
 let packages: ReturnType<typeof packed>['packages']
-let run: { root: string; tag: string; verified: boolean; tarballs: string }
+let run: { root: string; tag: string; verified: boolean; tarballs: string; record: string }
 let names: string[]
 let runtimes: string[]
 let all: string[]
 // Packed in a hook, not at import, so a reader that only counts the tests of this file runs no npm.
 before(() => {
   ;({ dir, packages } = packed(root))
-  run = { root, tag: 'v1.2.0', verified: true, tarballs: dir }
+  run = { root, tag: 'v1.2.0', verified: true, tarballs: dir, record: recordOf(dir) }
   names = packages.map((one) => one.name)
   runtimes = names.filter((name) => name.startsWith('@baori/runtime-'))
   all = names.map((name) => `${name}@1.2.0`)
@@ -118,6 +119,7 @@ void test('AC-13: with PRE_LAUNCH off a version below 1.0.0 is refused, and 1.0.
       tag: `v${version}`,
       verified: true,
       tarballs: made.dir,
+      record: recordOf(made.dir),
       io: npm.io,
     })
     if (!refused) assert.equal((await ended).published.length, names.length)
@@ -251,7 +253,10 @@ void test('AC-25: a tarball that is changed, missing, extra or of another releas
     const tarballs = copied()
     change(tarballs)
     const npm = await placeholders(root, packages)
-    await assert.rejects(release({ ...run, tarballs, io: npm.io }), want)
+    await assert.rejects(
+      release({ ...run, tarballs, record: recordOf(tarballs), io: npm.io }),
+      want,
+    )
     assert.deepEqual(npm.calls, [])
   }
 })

@@ -20,6 +20,7 @@ interface Step {
   readonly uses?: string
   readonly run?: string
   readonly if?: string
+  readonly env?: Record<string, string>
 }
 
 interface Job {
@@ -155,6 +156,9 @@ void test('AC-63: two release workflows, one build', () => {
     'npm install --global npm@11.21.3',
     'node scripts/npm-release.mjs --verified --tag "$GITHUB_REF_NAME" --tarballs dist/npm-release',
   ])
+  assert.deepEqual(jobOf(workflow(NPM_RELEASE), 'publish').steps.at(-1)?.env, {
+    BAORI_RELEASE_RECORD: '${{ needs.pack.outputs.record }}',
+  })
 })
 
 void test('AC-63: the release gate runs as parallel slices of about ten minutes, and verify waits for every one', () => {

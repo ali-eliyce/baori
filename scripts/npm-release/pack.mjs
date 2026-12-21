@@ -105,9 +105,27 @@ const refuseFiles = (dir, said) => {
   )
 }
 
-/** The packages of a packed release in publish order, each with its file, bytes and manifest. Refuses any other file. */
-export const readRelease = (dir) => {
-  const { version, packages } = JSON.parse(readFileSync(join(dir, RECORD), 'utf8'))
+/**
+ * Refuses a record other than the one whose sha256 the pack job gave as its output. The record travels with the
+ * tarballs, so only a value from outside that artifact finds both replaced together.
+ */
+const refuseRecord = (dir, bytes, wanted) => {
+  if (!/^[0-9a-f]{64}$/.test(wanted ?? '')) {
+    throw new Error(
+      `the pack job gave no sha256 for ${RECORD} ("${wanted ?? ''}"), so nothing proves that the files in ${dir} are its own: run the release again from its pack job.`,
+    )
+  }
+  if (sha256(bytes) !== wanted) refuseFiles(dir, `${RECORD} has another sha256`)
+}
+
+/**
+ * The packages of a packed release in publish order, each with its file, bytes and manifest. `record` is the sha256 of
+ * release.json from the pack job. Refuses another record and any other file.
+ */
+export const readRelease = (dir, record) => {
+  const bytes = readFileSync(join(dir, RECORD))
+  refuseRecord(dir, bytes, record)
+  const { version, packages } = JSON.parse(bytes.toString('utf8'))
   const named = packages.map((one) => one.file)
   const there = readdirSync(dir).filter((file) => file !== RECORD)
   const missing = named.filter((file) => !there.includes(file))

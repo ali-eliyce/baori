@@ -7,6 +7,8 @@ import { spawnSync } from 'node:child_process'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
 
+import { refuseReplaced } from './given.mjs'
+
 const IMAGE =
   'node:25-bookworm-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370'
 const LIMIT = '20m'
@@ -45,6 +47,7 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
   })
 
 try {
+  refuseReplaced(tarballs)
   docker('run', '--detach', '--rm', '--init', '--name', name, ...mounts, IMAGE, 'sleep', LIMIT)
   docker('exec', name, 'sh', '-c', CURL)
   const dropped = drop === undefined ? [] : ['--drop', drop]

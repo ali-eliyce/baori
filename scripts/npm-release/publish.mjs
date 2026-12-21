@@ -106,13 +106,13 @@ const waitReadable = async ({ names, version }, io) => {
 }
 
 /** Publishes the packages npm lacks, in publish order. Gives what it published and what was there already. */
-export const release = async ({ root, tag, verified, tarballs, io }) => {
+export const release = async ({ root, tag, verified, tarballs, record, io }) => {
   refuseRepository({ tag, verified, io })
   const preLaunch = preLaunchOf(root)
   const version = tag.slice(1)
   refusePackages(releasePackages(root, preLaunch), tag, preLaunch)
   refuseBelowLaunch(version, preLaunch)
-  const packed = readRelease(tarballs)
+  const packed = readRelease(tarballs, record)
   refuseOtherRelease({ root, version, packed })
   const states = []
   for (const one of packed.packages) states.push({ ...one, held: await io.registry.read(one.name) })

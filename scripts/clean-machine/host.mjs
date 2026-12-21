@@ -8,6 +8,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import process from 'node:process'
 
+import { refuseReplaced } from './given.mjs'
+
 const option = (name) => {
   const at = process.argv.indexOf(name)
   return at < 0 ? undefined : process.argv[at + 1]
@@ -15,10 +17,11 @@ const option = (name) => {
 
 const folder = mkdtempSync(join(tmpdir(), 'baori-clean-machine-'))
 const work = join(folder, 'walk')
+const tarballs = resolve(option('--tarballs') ?? 'dist/npm-release')
 const drop = option('--drop')
 const halves = [
   [
-    ...['install', '--tarballs', resolve(option('--tarballs') ?? 'dist/npm-release')],
+    ...['install', '--tarballs', tarballs],
     ...['--work', work, ...(drop === undefined ? [] : ['--drop', drop])],
   ],
   ['walk', '--work', work],
@@ -31,10 +34,14 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
   })
 
 try {
+  refuseReplaced(tarballs)
   const failed = halves.some(
     (args) => spawnSync(process.execPath, [script, ...args], { stdio: 'inherit' }).status !== 0,
   )
   process.exitCode = failed ? 1 : 0
+} catch (error) {
+  process.stderr.write(`clean-machine: ${error.message}\n`)
+  process.exitCode = 1
 } finally {
   rmSync(folder, { recursive: true, force: true })
 }

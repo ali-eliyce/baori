@@ -10,6 +10,7 @@
 //                                  the publish job: checks those very files and sends what npm lacks, in dependency
 //                                  order, with provenance. It installs and builds nothing, so this path loads only
 //                                  Node's own modules. Authentication is the GitHub OIDC trusted publisher: no token.
+//                                  BAORI_RELEASE_RECORD holds the sha256 of release.json, from the pack job's output.
 import process from 'node:process'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -80,6 +81,7 @@ const run = async (args) => {
     tag: option(args, '--tag') ?? process.env.GITHUB_REF_NAME,
     verified: args.includes('--verified'),
     tarballs: resolve(option(args, '--tarballs') ?? 'dist/npm-release'),
+    record: process.env.BAORI_RELEASE_RECORD,
     io: realIo(root),
   })
   return `npm-release: published ${published.length}, already on the registry ${skipped.length}`
