@@ -14,7 +14,21 @@ Design complete, first slice in progress. Nothing here is released yet.
 - `docs/launch-scope.md`: the ten items that ship before the public launch, with what exists today.
 - `packages/contract`: the contract everything meets at: JSON Schemas for the plan, `agent.yaml` and the event stream, with the refund agent as the hand-written example and tests that validate it.
 
-## Try it
+## Install
+
+You need Node 25 or later on macOS or Linux, and nothing else.
+
+```bash
+npm create baori my-app -- --example support-triage
+cd my-app/agents
+npm install
+npx baori build
+npx baori dev
+```
+
+`npm create baori` with no flag makes the same example in the folder `support-triage`. Always put `--` before the flags, or npm keeps them for itself. Upgrade all Baori packages together: they are released as one tested set, at one version.
+
+## Try it from a clone
 
 ```bash
 npm install
@@ -23,7 +37,7 @@ cd examples/acme-shop/agents
 npm run dev
 ```
 
-This needs Go, as it builds the guard, and no key. It prints a command that starts a refund on fakes, which pauses for an approval, and a command that answers it. See [the CLI](docs/modules/framework/features/cli/business.md). It runs on Mac and Linux only, from a clone of this repository, and `kill -9` on it leaves its guard running. See [its limits](docs/modules/framework/features/cli/business.md#limits).
+In a clone dev builds the guard, so this needs Go, and no key. It prints a command that starts a refund on fakes, which pauses for an approval, and a command that answers it. See [the CLI](docs/modules/framework/features/cli/business.md). It runs on Mac and Linux only, and `kill -9` on it leaves its guard running. See [its limits](docs/modules/framework/features/cli/business.md#limits).
 
 ## Working in this repository
 

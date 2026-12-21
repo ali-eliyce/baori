@@ -5,8 +5,9 @@
 `runtime/internal/egret/conformance/conformance_test.go`, `test/contract-pack-workflow.test.ts`,
 `packages/tokens/test/contrast.test.ts` and `test/brand-tokens.test.ts`.
 
-Egret pins the contract by version and sha256. Nothing is published to the public npm registry (owner ruling, 21 Nov
-2026, D-01M7WS5T4Q9PM1JPT92MCNRVFZ).
+Egret pins the contract by version and sha256, from the tarballs on the `contract-v<version>` release. The contract, the
+view and the tokens are also on npm, at the 0.x version of each Baori release, so that `npm install baori` works
+(D-01MABKQGPW1RTA2VVQVWE5WPR2). Until the freeze the npm copy carries no promise to stay compatible.
 
 ## Schema versions
 
@@ -70,9 +71,10 @@ runs `npm publish`, `pnpm publish`, `yarn publish` or `npm dist-tag`.
 Until launch, `PRE_LAUNCH` in `packages/contract/src/pinning/schema-versions.ts` is true; scripts read it only through
 `preLaunchOf` in `scripts/contract-pack/tag.mjs`. While it is true, the held packages (`HELD_PACKAGES`: `@baori/contract`,
 `@baori/view` and `@baori/tokens`) stay at `1.0.0`: the Paqad chain bump (`scripts/paqad-chain/chain.mjs`) skips them,
-and `scripts/npm-release.mjs` leaves them out of its equal-version rule, its publish and its dry run. The signer is
-unchanged. A release candidate is cut by pushing `contract-v1.0.0-rc.<N>` on main. A failed rc number is skipped, never
-reused. At launch the `1.0.0` set is published and the ranges move to `^1.0.0` (TD-01M9A886CV45RW7FADK5J85AAD).
+and `npm run contract:pack` packs them at `1.0.0`. `scripts/npm-release.mjs` publishes them with every other package, at the
+version of the release, which it writes only into its staged copy. The chain sets the signer's version and nothing else in it. A release candidate is cut by pushing `contract-v1.0.0-rc.<N>` on main. A failed rc number is skipped, never
+reused. At the freeze every package
+is published at `1.0.0`, and only the ranges on these three become `^1.0.0` (TD-01M9A886CV45RW7FADK5J85AAD).
 `test/contract-release-held.test.ts` guards these rules.
 
 ## Tokens

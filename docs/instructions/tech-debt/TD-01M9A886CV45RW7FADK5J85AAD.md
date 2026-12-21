@@ -42,3 +42,9 @@ no third-party name-squat risk: the `@baori` scope is ours.
 
 When PRE_LAUNCH is turned off, publish the 1.0.0 set of contract, view and tokens, and replace every `"*"` range on them
 with `"^1.0.0"`, so the published dependents install and only the 1.0 line resolves.
+
+## Closed in part, 21 December 2026 (change 01MABJ7D9PDBRCZ313HMTZZXD8)
+
+The star ranges and the 404 are gone. Each release publishes the three packages at its own version, and the staged copy names the exact version for every Baori package. Proven by `test/npm-release-stage.test.ts` and `scripts/clean-machine.mjs`.
+
+Still open, for the freeze change: when `PRE_LAUNCH` goes off, publish 1.0.0 and replace only the ranges on the contract, the view and the tokens with `^1.0.0`.

@@ -53,7 +53,7 @@ Acme Shop's `zendesk-tickets` connection is a connector package connection of dr
 
 ## Dev
 
-Runs live in `storage/baori.db` and outlive a restart. The guard dev starts gets `--parent-pid` with dev's own id and a standard input pipe, so it stops when dev dies. `baori dev --live` refuses when a connection it uses is grey, in one sentence that names each grey model or tool connection, its missing keys and, from the connector package's `test_key_help`, how to get a test key; `baori doctor` prints the same help as `Test key:` under a grey row's Fix line. A delivery address in `entries/` that names a private host is refused at `baori build`. `src/cli/guard-process.ts` alone finds, builds and spawns the guard, so later packaging can replace that one file. It runs `go build` with its working directory at the `runtime` folder beside the package, into a private `mkdtemp` folder, then spawns the binary directly. That folder counts only when its `go.mod` declares `module github.com/baori-ai/baori/runtime`, since from a real install the same path lands on the project's own `runtime/`; any other stops with `runtime-missing`. What runs as the guard is never decided by the current directory or a shared temp path. The first build's silence is why dev prints a line first, and it spends part of step 4's 60-second target.
+Runs live in `storage/baori.db` and outlive a restart. The guard dev starts gets `--parent-pid` with dev's own id and a standard input pipe, so it stops when dev dies. `baori dev --live` refuses when a connection it uses is grey, in one sentence that names each grey model or tool connection, its missing keys and, from the connector package's `test_key_help`, how to get a test key; `baori doctor` prints the same help as `Test key:` under a grey row's Fix line. A delivery address in `entries/` that names a private host is refused at `baori build`. `src/cli/program/` alone finds the guard and the deploy program; see [how the programs are found](#how-the-guard-and-the-deploy-program-are-found). What runs as the guard is never decided by the current directory or a shared temp path. In a clone the first build is silent for a while, so dev prints a line first.
 
 One worker serves every plan: `startWorker({ plans })`, with one front, one sealed fake host and one sealed child per call, used once. At start the worker copies the project's loadable files, every entry but the dot entries and `node_modules`, plus `.baori/tools.json`, into a snapshot beside its scratch folder, and forks the fake host and every call's child from that snapshot, so a later build does not change the code a running worker runs. The snapshot links the project's installed packages and its committed answers in `.baori/pinned`, so a call recorded while the worker runs still answers on the next play. A relative import that leaves the snapshot resolves as it would from the project. A child reads the snapshot and writes only its scratch folder. A request naming an agent it does not hold is refused before any answer runs.
 
@@ -91,3 +91,22 @@ Mac and Linux only: the stop, SIGHUP, detached-group and negative-pid behaviour 
 ## Knowledge sync
 
 `src/cli/knowledge/` holds `baori knowledge:sync <set>`: it asks the guard for the report, prints it, takes the go-ahead and asks the guard to apply; reading sources and embedding never run in the CLI. `entry.schedule(Set)` compiles the same sync into a `sync` route. See [reading documents in](../../../knowledge/features/sync/technical.md).
+
+## How the guard and the deploy program are found
+
+One lookup in `src/cli/program/` serves `baori dev`, `test`, `doctor`, `connect`, `deploy` and `rollback`. It looks in this order:
+
+1. **A clone.** Only when the real path of the running `baori` is `<root>/packages/baori`, with no `node_modules` in it, and `<root>/runtime/go.mod` names Baori's module. Then `go build` makes the program from that source, in a private temporary folder. A `runtime` folder in a person's project is never built or run.
+2. **The installed package.** Otherwise `@baori/runtime-<os>-<cpu>`, found the way Node finds a dependency of `baori`, so npm and pnpm layouts both work. The program runs where the package manager put it.
+3. **A named refusal.** Nothing else is searched, built or downloaded: not the PATH, and no variable, `.env` entry or setting chooses a program.
+
+| Code                  | When                                                                     | Fix in the sentence                     |
+| --------------------- | ------------------------------------------------------------------------ | --------------------------------------- |
+| `guard-no-platform`   | the platform is not in `runtime-platforms.json`                          | the four platforms, and WSL for Windows |
+| `guard-not-installed` | the package is missing, as after `npm install --omit=optional`           | `npm install --include=optional`        |
+| `guard-mismatch`      | the version or the sha256 differs, or `runtime-digests.json` is unusable | install again                           |
+| `guard-cannot-start`  | the file is right, but the system refuses to run it                      | the file and the system's reason        |
+
+Before each start the file is hashed and compared with `runtime-digests.json`, which the release writes into the published `baori`. The check finds a changed, cut or mixed-version file. It does not protect against a taken-over npm account or CI, nor against someone who can already write to `node_modules`.
+
+`node scripts/clean-machine/container.mjs` and `node scripts/clean-machine/host.mjs` prove all this on the packed release: they install it as a new person does, with no Go, and walk it to a finished run on fakes.

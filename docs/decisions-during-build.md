@@ -2254,7 +2254,7 @@ Status: accepted. This logs the earlier suites the change edits, as NFR-8 asks.
 
 The rulings this change took, each with its resolved packet in `.paqad/decisions/resolved/`:
 
-- **Part 3, how Egret pins the contract (D-01M7Z7043YSWR1DDZHX3GGBD79).** The owner answered on 21 Nov 2026: tagged tarballs, replacing the 20 Nov packet D-01M7WS5T4Q9PM1JPT92MCNRVFZ, which had chosen a private registry. `npm run contract:pack` builds identical tarballs of `@baori/contract`, `@baori/view` and `@baori/tokens` with `pins.json`, and CI attaches them on a `contract-v<version>` tag. Nothing is published to npm.
+- **Part 3, how Egret pins the contract (D-01M7Z7043YSWR1DDZHX3GGBD79).** The owner answered on 21 Nov 2026: tagged tarballs, replacing the 20 Nov packet D-01M7WS5T4Q9PM1JPT92MCNRVFZ, which had chosen a private registry. (**D-01M7WS5T4Q9PM1JPT92MCNRVFZ is superseded, 2026-12-21, change 01MABJ7D9PDBRCZ313HMTZZXD8:** the hold from npm named after it has ended. **D-01M7Z7043YSWR1DDZHX3GGBD79 is amended by the same change:** Egret still pins these tarballs by their sha256, but the three packages are now on npm too, at the release's own 0.x version.) `npm run contract:pack` builds identical tarballs of `@baori/contract`, `@baori/view` and `@baori/tokens` with `pins.json`, and CI attaches them on a `contract-v<version>` tag. Nothing is published to npm.
 - **E5, who signs the who-may-call-whom list (D-01M7YSNFC66PM3PZHQV5JNNWK8).** The list is signed with Egret's document key, checked by the callee before its front door, never older, and kept on disk so calls work with Egret down.
 - **FR-7, a time window on signed documents (D-01M7YV3SF65D9QYCKGJBEJYDRX, D-01M7YVNVQY2WR18RH8DDQKZBGH).** `desired-state.json`, `permission-snapshot.json` and `calls-list.json` carry optional `exp` and `nbf` in integer seconds, because `egret.VerifyDocument` and `peers.Document` read them. A calls list reloaded from disk is not window-checked.
 - **The `calls` field in the sync reply (D-01M7Z0326703SRQY3RH9CPHGEE).** The connector feeds the signed calls list to `peers` from the sync reply, under the pinned key, never older and held while a reconcile case is open.
@@ -2448,6 +2448,8 @@ Status: accepted. The specification is `docs/design/ai-first.md` items I7, I8, I
 - **Edits to earlier suites.** `packages/baori/test/cli-build.test.ts` and `packages/baori/test/config-store.test.ts` expect the three new keep lines of `.gitignore`; the cli-build titles stay as they were, and AC-12 is named by an `@obligation` tag above them. `packages/baori/test/build-cosign.test.ts`, `packages/baori/test/cli-ship-deploy.test.ts` and `packages/baori/test/cli-ship-deploy-edges.test.ts` lose the tests of the hand-over to Egret that `baori ship` no longer makes. `packages/baori/test/cli-test-scale.test.ts` (AC-39) reads that `baori test` runs the frozen cases without `--scale` and still refuses a flag it does not know. `packages/contract/test/new-contracts.test.ts` (AC-7) lets release be at its additive 1.1.0. `packages/baori/test/errors.test.ts` reads the new error cases, and `packages/contract/test/common.test.ts`, `coverage-examples.test.ts`, `protocol-v1.test.ts`, `reader-schemas.test.ts` and `schema-version-guard.test.ts` read the new schemas and versions. `test/phase-h-house-rules.test.ts` checks that its listing names no file twice. The Go suites `runtime/cmd/guard/lambda_rie_test.go`, `runtime/internal/contract/conformance_test.go`, `runtime/internal/drivers/aws/lambdart/frontdoor_test.go`, `runtime/internal/drivers/aws/lambdart/lambdart_test.go`, `runtime/internal/dsse/dsse_test.go` and the `runtime/internal/egret` tests keep every title. The stand-in engine of the builder tests is split over `standin_test.go` and `standin_images_test.go`, and the stand-in Egret's mode routes move to `runtime/cmd/standinegret/modes.go`, to stay under 300 code lines a file. `examples/acme-shop/tests/support/calendar.test.ts` builds the calendar fixture in a copy under `examples/tmp-calendar-*`, titles unchanged, because `baori build` now adds the three keep lines to a `.gitignore` and must not rewrite the tracked fixture; `test/support-triage-acceptance.test.ts` (AC-56) lists it as edited on purpose. For the same reason the `.gitignore` of the `test/__fixtures__/connector-desk` fixture holds the three keep lines, so `test/connector-pin-acceptance.test.ts` (AC-3) still finds a clean work tree after a build. `test/l7-branch-acceptance.test.ts` (AC-53) reads this change's log, and `test/go-proofs/later-change-proofs.ts` merges the Go tests this change tags, listed in `test/go-proofs/egret-chain-proofs.ts`, into the table `test/guard-acceptance.test.ts` holds equal to the tags.
 
 ## 2026-11-26: AF-D164, every contract changes in place at 1.0.0 until launch
+
+(**Amended, 2026-12-21, change 01MABJ7D9PDBRCZ313HMTZZXD8:** the repository files, the schemas and the rc tags stay at 1.0.0 and change in place as written here. Only the copy on npm carries the release's 0.x version, with no 24-month promise.)
 
 Status: accepted (the owner's ruling, 26 November 2026). The specification is the **Ruled 26 November 2026 (AF-D164)** blocks in `docs/design/ai-first.md` items I1, I4, I15 and I16. Recorded first as AF-D125 on this branch; renumbered AF-D164 because AF-D125 to AF-D163 are the research design's rows, merged from main before this build.
 
@@ -3930,6 +3932,8 @@ Status: accepted. The High Table chief ruled OQ-1 to OQ-9 in the change's spec, 
 
 ## 2026-12-08: holding the contract packages at 1.0.0 before launch (change 01M9A721SEN6ABMQN9MXP6G845)
 
+(**Amended, 2026-12-21, change 01MABJ7D9PDBRCZ313HMTZZXD8:** `HELD_PACKAGES` still keeps the chain from bumping the three packages, and a failed rc number is still never reused. npm-release now publishes the three, with the version of the release written only into the staged copy.)
+
 Status: accepted. The chief architect ruled four points in the change's spec (FR-11, FR-12, FR-13, AC-12).
 
 - **Issue:** The Paqad chain bump and npm-release's equal-version rule moved `@baori/contract`, `@baori/view` and `@baori/tokens` past `1.0.0` before launch, so release candidates could not be cut as `contract-v1.0.0-rc.<N>`.
@@ -3976,3 +3980,124 @@ Status: accepted. The High Table chief ruled C1 to C14 inside settled decisions 
 - **Security:** lasting records carry two locks, connections between Baori parts use a post-quantum key exchange, and keys are never deleted or overwritten.
 - **Usability:** `baori crypto` and the Crypto page show what protects the server in plain words.
 - **Edits to earlier suites.** These earlier tests now seal, sign and store through the crypto jobs and the stored keys: `memory-driver.test.ts`, `memory_store_test.go`, `github_rig_test.go`, `hubspot_rig_test.go`, `smoke_live_test.go`, `zendesk_rig_test.go`, `capture_content_test.go`, `hidden_test.go`, `hidden_subject_test.go`, `memory_test.go`, `knowledge_about_test.go`, `memory_failures_test.go`, `memorystep_test.go`, `refund_demo_test.go`, `refund_test.go`, `driver_test.go`, `subject_test.go`, `fakes_test.go`, `signing_test.go`, `at_rest_test.go`, `at_rest_test.go`. One title changed: in `memory-driver.test.ts`, AC-65 now counts eight memory wire calls, since the re-lock sweep adds `scanRelock`. In `memory_store_test.go`, the AC-70 sealing test is renamed to say it seals under the stored memory key. Every other title is kept. Splitting the long Go files moved the options of `guard serve`, `guard wake` and `guard scale` into their own package, `serveflags`, so their names now start with a capital letter; the guard tests that set them change with them, among them `models_test.go` and `signins_remote_test.go`, and every title is kept.
+
+## 2026-12-21: the public install, so that npm install baori works for everyone (change 01MABJ7D9PDBRCZ313HMTZZXD8, issue #155 part A)
+
+Status: accepted. The developer handed the decisions to the paqad chief architect, who ruled on every fork. The packets are D-01MABKQGPW1RTA2VVQVWE5WPR2 (F1), D-01MABKQGQEHDPXC3ZBTAMNQD7Y (F6), D-01MABM5ANVYM9KF0SSB6YDVD32 (the set-up script) and D-01MABMP56CVPT32JH2858636KM (who may hold `id-token: write`).
+
+- **F1, how the contract, the view and the tokens reach npm: in the 0.x line.** They are published with every other package, at the release's own version, under `latest`. The version is written only into the staged copy; the repository files and Egret's tarballs stay at 1.0.0.
+  - _Scalability:_ one number names a whole release.
+  - _Maintenance:_ staging has one rule for every package, and 0.x can later move up to 1.0.0.
+  - _Cost, us and customers:_ npm is free, and the owner pushes no extra tag.
+  - _Ease of use:_ a plain version installs normally, also for the `*` ranges of baori 0.1.1.
+  - _Security, us and customers:_ each npm version belongs to one tag, one commit and one provenance record. The npm copy and an rc tarball cannot be matched by number; the schema hashes link them.
+  - _Rejected:_ release candidates (a second numbering and an owner step for each contract change), 1.0.0 now (ends changes in place), bundling (up to 40 copies of the contract).
+- **F1b, ranges: exact.** The staged copy names the exact release version for every `baori` and `@baori/*` entry, the shipped examples included.
+  - _Scalability:_ one rule for any number of packages.
+  - _Maintenance:_ a script writes it; no manifest is edited by hand.
+  - _Cost, us and customers:_ publishes are free, and nobody spends time on a mixed set that was not tested.
+  - _Ease of use:_ everyone gets the set the clean-machine check ran. Baori packages are upgraded together.
+  - _Security, us and customers:_ a bad later version of one package does not reach an existing release. The `*` ranges of 0.1.1 cannot be changed and stay exposed.
+  - _Rejected:_ caret ranges, which before the freeze could install a broken contract.
+- **F2, how the guard and the deploy program ship: one npm package for each platform.** `@baori/runtime-<os>-<cpu>` holds both programs, and `baori` lists the four as optional dependencies at its own version.
+  - _Scalability:_ a person downloads one platform; a fifth is one table row and one npm name.
+  - _Maintenance:_ one locator, and no download, cache or retry code.
+  - _Cost, us and customers:_ hosting is free; a person who never deploys downloads about 4 MB too much.
+  - _Ease of use:_ everything arrives in `npm install` and works through mirrors and offline.
+  - _Security, us and customers:_ the hash is in the person's lockfile and npm provenance covers it.
+  - _Rejected:_ two packages for each platform, and a download on first use (a program outside the lockfile).
+- **F2b, the check before each start: sha256 and version.** `baori` carries the digests. A mismatch, or a missing list, starts nothing and falls back to nothing. No variable or setting chooses the program.
+  - _Scalability:_ 15 to 23 ms for each start.
+  - _Maintenance:_ the list is generated once for each release; builds must be reproducible.
+  - _Cost, us and customers:_ no signing step for the owner; milliseconds for customers.
+  - _Ease of use:_ invisible until it fails, and then it names the file and one fix.
+  - _Security, us and customers:_ it catches a changed, cut or mixed-version file. It does not protect against a taken-over npm account or CI.
+  - _Rejected:_ no check, and signing at each release.
+- **F3, platforms: macOS and Linux, each on arm64 and x64.** One table names them for the build, the packages and the error text. Alpine and WSL use the Linux programs.
+  - _Scalability:_ a new platform is one row.
+  - _Maintenance:_ it matches the code that stops the guard by process group.
+  - _Cost, us and customers:_ each build takes minutes on free runners.
+  - _Ease of use:_ Windows without WSL is not served, and is told so.
+  - _Security, us and customers:_ no platform ships without the lock that keeps two guards off one store.
+  - _Rejected:_ native Windows now (no working store lock), and fewer platforms.
+- **F4, the clean-machine check: one check, before and after the release.** Before a release it serves the packed tarballs from a registry of ours on 127.0.0.1, in a container without Go, git or a clone and on macOS. After a release the `after-release` workflow runs the same walk against npm.
+  - _Scalability:_ one check serves every registry and platform.
+  - _Maintenance:_ small files of ours and no new dependency.
+  - _Cost, us and customers:_ free runners; customers meet fewer broken releases.
+  - _Ease of use:_ it types what a person types, and can be repeated when npm is slow.
+  - _Security, us and customers:_ no secret and `contents: read` only; it proves the origin with `npm audit signatures` and the provenance of each package.
+  - _Rejected:_ Verdaccio (one more dependency), and only a check after the release (the first person finds the fault).
+- **F5, the signer: the chain sets its version, and only its version.** The chain's pull request names every signer file that changed since the last tag. This amends AF-D132. Reopen F5 if the review of chain pull requests or the `npm-publish` approval is ever removed.
+  - _Scalability:_ holds at any number of Paqad releases.
+  - _Maintenance:_ removes a special case and closes TD-01M9A8CCABH6GVK1CDK958TQKZ.
+  - _Cost, us and customers:_ no hand work for each release.
+  - _Ease of use:_ one number for `baori` and its signer.
+  - _Security, us and customers:_ the signer handles customers' keys, so a person still merges every chain pull request and approves every publish.
+  - _Rejected:_ a tag and path of its own, and a bump by hand.
+- **F6, pull request 150: its content is carried here.** The Paqad pin 1.136.2 and version 0.1.2 are commits of their own, made with the repository's tools. The owner closes PR 150.
+  - _Scalability:_ neutral.
+  - _Maintenance:_ the bump and the release code are proven in one CI run.
+  - _Cost, us and customers:_ one review less; customers get the fix sooner.
+  - _Ease of use:_ `main` is ready for the tag after one merge.
+  - _Security, us and customers:_ the pin is its own commit, so a person sees it.
+  - _Rejected:_ merging PR 150 first (a push to the owner's branch), and waiting for the next chain run.
+- **Bare `npm create baori`: starts from the support-triage example.** It says why, names the other examples and prints the next commands. `baori create` with no flag keeps refusing.
+  - _Scalability:_ one default name in one place.
+  - _Maintenance:_ one small branch, walked by the clean-machine check.
+  - _Cost, us and customers:_ fewer people stop at the first command.
+  - _Ease of use:_ the first command ends in a working app.
+  - _Security, us and customers:_ it writes only into a new folder and needs no key. An AI that forgets `--draft` still gets a refusal.
+  - _Rejected:_ refusing, which npm follows with its own error lines.
+- **The freeze path: v1.0.0 for every package.** The first release after `PRE_LAUNCH` goes off is v1.0.0, with `contract-v1.0.0` from the same commit and `^1.0.0` on the three contract packages. Two refusals are added now: below 1.0.0 with the switch off, and lower than the highest version on npm.
+  - _Scalability:_ one number before and after the freeze.
+  - _Maintenance:_ the switch stays the only thing to turn.
+  - _Cost, us and customers:_ none now.
+  - _Ease of use:_ npm only ever sees versions go up.
+  - _Security, us and customers:_ an old tag cannot move `latest` back to a weaker version.
+  - _Rejected:_ a version line for the contract alone.
+- **The Go version: one exact toolchain line in `runtime/go.mod`, go1.27.4.** The release build stops on any other Go.
+  - _Scalability:_ one place for every job.
+  - _Maintenance:_ raised by one reviewed commit.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ anyone can rebuild and compare.
+  - _Security, us and customers:_ shipped programs get Go's patch fixes. The same commit gave the same bytes on macOS and in a Linux container for all eight files.
+  - _Rejected:_ the Go of the runner.
+- **The build is split from the publish.** `runtime-binaries` and `pack` hold `contents: read`; `publish` builds and installs nothing of the repository, checks each sha256 and sends the ready tarballs.
+  - _Scalability:_ each platform builds in a job of its own.
+  - _Maintenance:_ one more hand-over of files.
+  - _Cost, us and customers:_ free runner minutes; each new job stops after 8 minutes.
+  - _Ease of use:_ nothing changes for a person who installs.
+  - _Security, us and customers:_ build dependencies no longer run beside the right to publish. Only that job and the AWS nightly may hold `id-token: write` (D-01MABMP56CVPT32JH2858636KM), and a test names any other.
+  - _Rejected:_ building in the publish job.
+- **Six side defects are fixed here.** A project's own `runtime` folder is never run; a tool ended by a signal is a failure; `baori dev` works in a git repository; `create-baori` refuses Node below 25; the race in the connector test is gone; a release needs a commit on `main`.
+  - _Scalability:_ each holds for every project.
+  - _Maintenance:_ a few lines and a test each.
+  - _Cost, us and customers:_ small for us; customers do not lose a first run to them.
+  - _Ease of use:_ a clear sentence at the first step.
+  - _Security, us and customers:_ the first two were safety faults.
+  - _Rejected:_ recording them as debt.
+- **Debts recorded, not built.** No guard in the plugins (TD-01MABTKRCXT3GY1W2TPWYRD5RN), no signature of our own and no SBOM, to settle before 1.0.0 (TD-01MABTKSX82H2ANCBNBSETE1E2), no exported ready runner (TD-01MABTKVBHFMJ0NACC3S3X81KA), older jobs over 8 minutes (TD-01MABTKX1CAWYNVVV0J6JG6VE0), and the `contract-oci` job packing again (TD-01MABTKYH7VMY8Q318494VDS92).
+  - _Scalability:_ none blocks more users.
+  - _Maintenance:_ each needs a design of its own.
+  - _Cost, us and customers:_ the plugin would grow by the programs of each platform.
+  - _Ease of use:_ plugin users get a sentence that fits a plugin.
+  - _Security, us and customers:_ the missing signature is stated, not hidden.
+  - _Rejected:_ building them here, which delays the install.
+- **The owner steps and the set-up script's exception to RL-720d (D-01MABM5ANVYM9KF0SSB6YDVD32).** The owner has one ordered list in `docs/repository-setup.md`. `scripts/npm-release/set-up-names.mjs` may publish one generated empty placeholder for each of seven listed names that do not exist yet, and set its trusted publisher. It refuses in CI and is the only exception.
+  - _Scalability:_ done once; later releases need a tag and an approval.
+  - _Maintenance:_ one page and one script.
+  - _Cost, us and customers:_ minutes of the owner's time.
+  - _Ease of use:_ each step has its command, its result and what to do on failure.
+  - _Security, us and customers:_ no npm token is stored, and an existing name is never published to.
+  - _Rejected:_ seven names by hand on npmjs.com, which stays as the fallback.
+- **The contract tarballs are compared as uncompressed tar bytes.** The tar is the same on every machine; the compression may differ, so nobody rebuilds a release and expects its `.tgz` sha256.
+  - _Scalability:_ the same answer on any runner.
+  - _Maintenance:_ a new zlib does not break the test.
+  - _Cost, us and customers:_ no new compressor, and Egret does not pin again.
+  - _Ease of use:_ the test passes on a Mac.
+  - _Security, us and customers:_ the tar holds every name, mode and byte; consumers still check the released `.tgz`.
+  - _Rejected:_ comparing `.tgz` bytes, or only on the CI runner.
+- **The rc.4 comparison, run once on 21 December 2026 before merge.** `@baori/contract` (998 files), `@baori/view` (10) and `@baori/tokens` (9) packed from this change have the same names and the same uncompressed tar bytes as `contract-v1.0.0-rc.4`; no file differs. The signer's tarball differs only in `package.json`, its version.
+- **What only the first real release can prove.** That npm accepts ready tarballs with provenance through the trusted publisher, that `npm trust` sets the publishers of the new names, that `latest` is right after the first publish, and that `npm audit signatures` passes on the published set.
+- **Edits to earlier suites.** `cli-dev-failures.test.ts`, `cli-guard-process.test.ts` and `connector-guard-mcp.test.ts` each lose one title and name the new refusals of a checked guard. `workflow-guard.test.ts` AC-61 and AC-63, `npm-release.test.ts`, `contract-release-held.test.ts`, `phase-i-deploy-pin-wiring.test.ts`, `paqad-chain.test.ts` and `checks-runner.test.ts` state the new release, chain and check rules. `build-run-tool.test.ts`, `cli-ship-deploy.test.ts`, `create.test.ts`, `create-draft.test.ts`, `create-example.test.ts`, `create-baori.test.ts`, `create-from-example-e2e.test.ts`, `docker-pass-dev.test.ts`, `gitignore-above-app.test.ts` and `egret_asks_wiring_test.go` gain cases or follow a changed sentence.
+- **Supersedes or amends:** supersedes D-01M7WS5T4Q9PM1JPT92MCNRVFZ; amends D-01M7Z7043YSWR1DDZHX3GGBD79, AF-D164, AF-D132 and the entry of 2026-12-08.

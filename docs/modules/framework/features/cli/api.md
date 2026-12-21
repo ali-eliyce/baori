@@ -26,7 +26,7 @@ The block holds, in this order: the view link as its first line, set apart by a 
 
 | Exit | When                                                                                                                            |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | SIGINT, SIGTERM or SIGHUP, at any point, a first `go build` included                                                            |
+| 0    | SIGINT, SIGTERM or SIGHUP, at any point, a first `go build` in a clone included                                                 |
 | 1    | A build error, a bad `samples.json`, a start that failed, or the guard or the worker stopping on its own, named in the sentence |
 
 ## `samples.json`
