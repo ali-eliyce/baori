@@ -16,7 +16,7 @@ Design complete, first slice in progress. Nothing here is released yet.
 
 ## Install
 
-You need Node 25 or later on macOS or Linux, and nothing else.
+You need Node 25 or later on macOS or Linux, and nothing else. This works from Baori 0.1.2 on; `npm view baori version` prints the version npm has now. With an earlier one, [try it from a clone](#try-it-from-a-clone).
 
 ```bash
 npm create baori my-app -- --example support-triage
@@ -46,7 +46,7 @@ npm install
 npm test --workspace packages/contract
 ```
 
-Node 25 or later. Go 1.26 or later for the runtime.
+Node 25 or later. Go 1.27 or later for the runtime; `runtime/go.mod` names the exact version.
 
 ### Building behind a TLS-inspecting proxy
 

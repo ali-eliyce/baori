@@ -5,8 +5,9 @@
 `runtime/internal/egret/conformance/conformance_test.go`, `test/contract-pack-workflow.test.ts`,
 `packages/tokens/test/contrast.test.ts` and `test/brand-tokens.test.ts`.
 
-Egret pins the contract by version and sha256, from the tarballs on the `contract-v<version>` release. The contract, the
-view and the tokens are also on npm, at the 0.x version of each Baori release, so that `npm install baori` works
+Egret pins the contract by version and sha256, from the tarballs on the `contract-v<version>` release. From
+0.1.2 on, each Baori release also publishes the contract, the view and the tokens to npm, at its own 0.x version, so
+that `npm install baori` works
 (D-01MABKQGPW1RTA2VVQVWE5WPR2). Until the freeze the npm copy carries no promise to stay compatible.
 
 ## Schema versions
@@ -64,7 +65,9 @@ pin. Build the packages first (`npm run build`).
 `.github/workflows/contract-pack.yml` runs on a `contract-v*` tag push only, with `contents: write` on that one job,
 and attaches the tarballs and `pins.json` to the tag's release. Rule RL-720d
 (`.paqad/scripts/rules/baori/contract/011-no-npm-publish.mjs`) fails the build if any workflow, script or package.json
-runs `npm publish`, `pnpm publish`, `yarn publish` or `npm dist-tag`.
+runs `npm publish`, `pnpm publish`, `yarn publish` or `npm dist-tag`, outside `npm-release.yml`, `scripts/npm-release.mjs`
+and `scripts/npm-release/`. That folder also holds the one exception, the owner's `set-up-names.mjs`: it publishes an
+empty placeholder for a new name, by hand and never in CI.
 
 ## Release rules before launch
 
