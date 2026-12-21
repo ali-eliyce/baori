@@ -63,10 +63,14 @@ Do these in this order. None asks you to edit, build or commit anything. Do step
    - Do: open `https://www.npmjs.com/settings/~/profile` and `https://www.npmjs.com/settings/~/tokens`.
    - Expect: two-factor sign-in is on, and there are no old tokens.
    - If not: switch two-factor sign-in on, and delete every token.
-2. **Merge the pull request of the public install (branch `feature/155-public-install-part-a`), and close the Paqad bundle pull request.** The content of the second is in the first.
-   - Do: `gh pr merge <number> --repo baori-ai/baori --merge`, then `gh pr close 150 --repo baori-ai/baori`.
-   - Expect: `gh pr view 150 --repo baori-ai/baori --json state` says `CLOSED`.
-   - If not: the merge says which check is red. Send it to the developer and stop here.
+2. **Approve and merge the pull request of the public install (branch `feature/155-public-install-part-a`).**
+   - Do: open the pull request. If it shows "Approve and run workflows", choose it: GitHub holds the checks of a first-time contributor until a maintainer agrees. Wait until the check `gate` is green, then run `gh pr review <number> --repo baori-ai/baori --approve`, then `gh pr merge <number> --repo baori-ai/baori --merge`.
+   - Expect: `gh pr view <number> --repo baori-ai/baori --json state` says `MERGED`.
+   - If not:
+     - `gate` is red: do not merge. Send the pull request to the developer and stop here.
+     - `gate` is missing: the checks still run, or still wait for "Approve and run workflows".
+     - The branch is behind `main`: ask the developer to update it. An update removes your approval, so wait for `gate` and approve again.
+     - It still says "the base branch policy prohibits the merge" after your approval, with `gate` green and the branch up to date: only then add `--admin` to the merge command. Never use `--admin` to get past a red or missing `gate`.
 3. **Set up the seven new npm names, once.** On your Mac, in your copy of the repository, on `main`:
    - Do: `git switch main && git pull && npm login`, then look first with `node scripts/npm-release/set-up-names.mjs`, then do it with `node scripts/npm-release/set-up-names.mjs --publish`. npm asks for its own two-factor confirmation, perhaps more than once; choose its five-minute skip when it offers one.
    - Expect: one line for each of the seven names, each ending in "trusted publisher set" or "trusted publisher is right already".
@@ -82,18 +86,20 @@ Do these in this order. None asks you to edit, build or commit anything. Do step
        "enforcement": "active",
        "conditions": { "ref_name": { "include": ["refs/tags/v*", "refs/tags/contract-v*"], "exclude": [] } },
        "rules": [{ "type": "creation" }, { "type": "update" }, { "type": "deletion" }],
-       "bypass_actors": [{ "actor_id": 1, "actor_type": "OrganizationAdmin", "bypass_mode": "always" }]
+       "bypass_actors": [{ "actor_id": 66885940, "actor_type": "User", "bypass_mode": "always" }]
      }
      JSON
      ```
 
-   - Expect: `gh api repos/baori-ai/baori/rulesets --jq '.[] | [.name, .target, .enforcement] | @tsv'` shows `Only the owner makes release tags`, `tag`, `active`. Every owner of the `baori-ai` organization may still make these tags, so keep that list to you.
+   - Expect: `gh api repos/baori-ai/baori/rulesets --jq '.[] | [.name, .target, .enforcement] | @tsv'` shows `Only the owner makes release tags`, `tag`, `active`. The number 66885940 is the GitHub user `HLasani`, the only one who may then make these tags. An administrator of the repository can still edit or remove the ruleset, so keep that list short.
+   - If the owner changes: open the ruleset under Settings, Rules, Rulesets, and put the new owner in its bypass list in place of `HLasani`.
    - If not: an answer 403 or 404 means that `gh` is signed in as somebody else: run `gh auth login` as the owner. An answer 422 names the field it refuses; send it to the developer and go on with step 5.
 5. **Tag the release, straight after step 3.**
    - Do: `git switch main && git pull && git tag v0.1.2 && git push origin v0.1.2`.
    - Expect: `gh run list --repo baori-ai/baori --workflow npm-release.yml --limit 1` shows a run for `v0.1.2`.
    - If not: "the tag already exists" means it was pushed before; look at its run.
 6. **Approve the publish.** Wait until `verify`, `pack`, `clean-machine` and `clean-machine-macos` are green in that run.
+   - If one of these four is red or was skipped: do not approve. Nothing has been published. Run `gh run rerun <run id> --failed --repo baori-ai/baori` once. If a job is red again, send its name and the run to the developer and stop here. Until a release is out, `npm install baori@0.1.1` stays as broken as it is today.
    - Do: open the run with `gh run view --repo baori-ai/baori --web <run id>`, choose Review deployments, `npm-publish`, Approve.
    - Expect: `publish` ends green, and `npm view baori version` and `npm view create-baori version` both say `0.1.2`. The `after-release` workflow then starts by itself and ends green on Linux and macOS.
    - If not: a red `publish` names what it refused and has published nothing that is wrong. Choose "Re-run failed jobs"; it skips what npm already holds with the same content. When `after-release` says "not on npm yet", run it again later with `gh workflow run after-release.yml --repo baori-ai/baori -f version=0.1.2`. When it says "broken", send its last line to the developer.

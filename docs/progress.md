@@ -579,7 +579,7 @@ Change 01MABJ7D9PDBRCZ313HMTZZXD8; the rulings are in `decisions-during-build.md
 - [x] 1. The ruling: how the contract, the view and the tokens reach npm. Done here: in the 0.x line, at the version of each release.
 - [ ] 2. The three packages published, each with its trusted publisher. Prepared here; waits for the owner's steps 3 to 6.
 - [x] 3. The guard and the deploy program ship as ready programs. Done here: `test/runtime-packages.test.ts`, `test/installed-programs.test.ts`.
-- [ ] 4. The Paqad bundle pull request (Paqad 1.136.2, release 0.1.2) merged or closed. Its content is here; waits for the owner's step 2.
+- [x] 4. The Paqad bundle pull request (Paqad 1.136.2, release 0.1.2) merged or closed. The owner closed it on 21 December 2026; its content is here.
 - [ ] 5. A new release with these fixes. Prepared here as 0.1.2; waits for the owner's steps 5 and 6.
 - [ ] 6. The clean-machine check passes. It passes here on the packed release, not yet on npm.
 
