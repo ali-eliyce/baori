@@ -70,7 +70,12 @@ Do these in this order. None asks you to edit, build or commit anything. Do step
      - `gate` is red: do not merge. Send the pull request to the developer and stop here.
      - `gate` is missing: the checks still run, or still wait for "Approve and run workflows".
      - The branch is behind `main`: ask the developer to update it. An update removes your approval, so wait for `gate` and approve again.
-     - It still says "the base branch policy prohibits the merge" after your approval, with `gate` green and the branch up to date: only then add `--admin` to the merge command. Never use `--admin` to get past a red or missing `gate`.
+     - It still says "the base branch policy prohibits the merge" after your approval, with `gate` green and the branch up to date: only then use `--admin`, in this order. A commit pushed after your approval gives the same message; if there is one, wait for `gate` and approve again first.
+       1. Read the commit: `gh pr view <number> --repo baori-ai/baori --json headRefOid --jq .headRefOid`.
+       2. Then look at the checks: `gh pr checks <number> --repo baori-ai/baori --required`. Go on only if `gate` passes now.
+       3. Merge that very commit: `gh pr merge <number> --repo baori-ai/baori --merge --admin --match-head-commit <sha>`. If it refuses because the commit changed, start this step again.
+
+       Never use `--admin` to get past a red or missing `gate`.
 3. **Set up the seven new npm names, once.** On your Mac, in your copy of the repository, on `main`:
    - Do: `git switch main && git pull && npm login`, then look first with `node scripts/npm-release/set-up-names.mjs`, then do it with `node scripts/npm-release/set-up-names.mjs --publish`. npm asks for its own two-factor confirmation, perhaps more than once; choose its five-minute skip when it offers one.
    - Expect: one line for each of the seven names, each ending in "trusted publisher set" or "trusted publisher is right already".
