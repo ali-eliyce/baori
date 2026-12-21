@@ -54,6 +54,7 @@ export const startDev = async (machine, { app, command }) => {
   const kill = () => {
     if (ended === undefined) globalThis.process.kill(-child.pid, 'SIGKILL')
   }
+  globalThis.process.once('exit', kill)
   try {
     await until(
       () => {

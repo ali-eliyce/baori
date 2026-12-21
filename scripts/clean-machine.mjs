@@ -58,6 +58,8 @@ const walkAll = async (args) => {
 const HALVES = { install, walk: walkAll }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
+    process.once(signal, () => process.exit(130))
   const [half, ...args] = process.argv.slice(2)
   try {
     need(HALVES[half] !== undefined, 'name the half to run: install or walk')

@@ -24,6 +24,12 @@ const halves = [
   ['walk', '--work', work],
 ]
 const script = join(import.meta.dirname, '../clean-machine.mjs')
+// A stopped check still removes its folder: the signal ends the half that runs, and the finally below runs.
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
+  process.on(signal, () => {
+    process.exitCode = 130
+  })
+
 try {
   const failed = halves.some(
     (args) => spawnSync(process.execPath, [script, ...args], { stdio: 'inherit' }).status !== 0,
