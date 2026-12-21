@@ -23,7 +23,10 @@ function packageJson(draft: DraftDescription): string {
   const dependencies: [string, string][] = [
     ['baori', baoriVersion],
     ['zod', '^4.6.0'],
-    ...draft.connections.map((connection): [string, string] => [connection.driver, '*']),
+    ...draft.connections.map(({ driver }): [string, string] => [
+      driver,
+      driver.startsWith('@baori/') ? baoriVersion : '*',
+    ]),
   ]
   return json({
     name: draft.name,
