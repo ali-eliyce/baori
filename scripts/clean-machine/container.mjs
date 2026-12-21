@@ -37,8 +37,8 @@ const mounts = [
   [join(checks, 'clean-machine'), '/check/clean-machine'],
 ].flatMap(([from, to]) => ['--mount', `"type=bind","source=${from}","target=${to}","readonly"`])
 
-// A stopped check still removes its container: the signal ends the docker command, and the finally below runs, and it never passes. A killed
-// one cannot, so the container ends and removes itself after its limit.
+// A stopped check still removes its container and never passes: the signal ends the docker command and the finally below
+// runs. A killed one cannot, so the container ends and removes itself after its limit.
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'])
   process.on(signal, () => {
     process.exitCode = 130

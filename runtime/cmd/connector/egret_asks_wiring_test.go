@@ -284,3 +284,24 @@ func TestAC29TheObserverListsTheRefusedReleasesAndTheGuardsApprovals(t *testing.
 		t.Fatalf("the observed refused releases are %+v", listed)
 	}
 }
+
+func TestHeldLogIsReadWhileASweepWritesIt(t *testing.T) {
+	t.Run("AC-87: the log a sweep writes and a test reads shares one lock", func(t *testing.T) {
+		log := &heldLog{}
+		var sweep sync.WaitGroup
+		sweep.Go(func() {
+			for range 100 {
+				if _, err := log.Write([]byte("s")); err != nil {
+					t.Error(err)
+				}
+			}
+		})
+		for range 100 {
+			_ = log.String()
+		}
+		sweep.Wait()
+		if got := len(log.String()); got != 100 {
+			t.Fatalf("the log holds %d writes, not 100", got)
+		}
+	})
+}

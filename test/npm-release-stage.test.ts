@@ -176,3 +176,13 @@ void test('AC-4: a range that is not the exact version, in any field, fails the 
     writeFileSync(file, kept)
   }
 })
+
+void test('AC-84: the staged copy takes the version that is asked for, whatever version the packages carry today', () => {
+  const common = (readJson(join(repoRoot, 'packages/baori/package.json')) as Manifest).version
+  assert.notEqual(common, version)
+  assert.ok(staged.length > 0)
+  for (const { manifest } of staged) {
+    assert.equal(manifest.version, version, manifest.name)
+    for (const [name, range] of baoriRanges(manifest)) assert.notEqual(range, common, name)
+  }
+})
