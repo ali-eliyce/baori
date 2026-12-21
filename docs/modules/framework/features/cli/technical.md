@@ -94,9 +94,9 @@ Mac and Linux only: the stop, SIGHUP, detached-group and negative-pid behaviour 
 
 ## How the guard and the deploy program are found
 
-One lookup in `src/cli/program/` serves `baori dev`, `test`, `doctor`, `connect`, `deploy` and `rollback`. It looks in this order:
+One lookup in `src/cli/program/` serves every command that needs a program: the guard for `baori dev`, `test`, `release`, `doctor`, `connect`, `connections:accept`, `connections:record`, a build with an MCP connection and the local MCP server, and the deploy program for `deploy` and `rollback --target`. It looks in this order:
 
-1. **A clone.** Only when the real path of the running `baori` is `<root>/packages/baori`, with no `node_modules` in it, and `<root>/runtime/go.mod` names Baori's module. Then `go build` makes the program from that source, in a private temporary folder. A `runtime` folder in a person's project is never built or run.
+1. **A clone.** Only when the real path of the running `baori` is `<root>/packages/baori`, with no `node_modules` in it. Then `go build` makes the guard from `<root>/runtime`, in a private temporary folder, and `go run ./cmd/deploy` runs the deploy program there. A guard build stops with `runtime-missing` when `runtime/go.mod` does not name Baori's module. A `runtime` folder in a person's project is never built or run.
 2. **The installed package.** Otherwise `@baori/runtime-<os>-<cpu>`, found the way Node finds a dependency of `baori`, so npm and pnpm layouts both work. The program runs where the package manager put it.
 3. **A named refusal.** Nothing else is searched, built or downloaded: not the PATH, and no variable, `.env` entry or setting chooses a program.
 
