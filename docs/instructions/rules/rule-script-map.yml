@@ -1,6 +1,6 @@
 schema_version: 1
-generated_at: 2026-12-15T10:03:21.976Z
-rule_files_hash: sha256-c871c67889a046654306ec411688a69e9d329203380f17d5113e982e823b5eb1
+generated_at: 2026-12-21T07:58:32.646Z
+rule_files_hash: sha256-0435addec78a373c7049ba668f6d1ea9ccb1a94190ed5e13578997bfc601e68e
 rules:
   - id: RL-95d9
     source: docs/instructions/rules/_shared/canonical-docs.md
@@ -985,8 +985,8 @@ rules:
     scripts: []
   - id: RL-720d
     source: docs/instructions/rules/baori/contract.md
-    text: "Nothing publishes to npm by accident: the only publisher is the npm release workflow (.github/workflows/npm-release.yml, run through scripts/npm-release.mjs, in the npm-publish environment with `id-token: write`, provenance and no npm token), and no other workflow, script or package.json script runs `npm publish`, `pnpm publish`, `yarn publish` or `npm dist-tag`; the contract tarballs also ship on a `contract-v<version>` tag, pinned in pins.json, and the contract-oci job pushes them to ghcr.io."
-    text_hash: 91540ffd17a69625135ea79690aac2ad372e546c7f74a92fd1e652dc4126d5cc
+    text: "Nothing publishes to npm by accident: the only publisher of a version that holds code is the npm release workflow (.github/workflows/npm-release.yml, run through scripts/npm-release.mjs, in the npm-publish environment with `id-token: write`, provenance and no npm token). The one exception is the owner's set-up script under scripts/npm-release/: run by hand on the owner's machine and refused in CI, it publishes one generated empty placeholder (no code, scripts, bin or dependencies) for a listed name that does not exist on npm yet, and stores no npm token. No other workflow, script or package.json script runs `npm publish`, `pnpm publish`, `yarn publish` or `npm dist-tag`; the contract tarballs also ship on a `contract-v<version>` tag, pinned in pins.json, and the contract-oci job pushes them to ghcr.io."
+    text_hash: ab401886a3a600c860f36d992148c6733561aa963ee631dddd200914abb64cd5
     verifiability:
       kind: deterministic
     enforced_by: []
@@ -995,7 +995,7 @@ rules:
         kind: deterministic
         runtime: node
         scope: changed-files
-        last_validated_at: 2026-11-25T16:46:12.776Z
+        last_validated_at: 2026-12-21T07:56:23.835Z
         fixtures_passed: true
   - id: RL-65de
     source: docs/instructions/rules/baori/framework-surface.md
