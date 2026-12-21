@@ -31,14 +31,6 @@ interface Outcome {
   publish: string[]
   plan: { next: string }
 }
-interface Io {
-  git: (args: string[]) => string
-  tagCommit: (tag: string) => string
-  lockfileCurrent: () => boolean
-  isPublished: (name: string, version: string) => boolean
-  publish: (dir: string) => void
-}
-
 const repoRoot = join(import.meta.dirname, '..')
 const load = async <T>(path: string): Promise<T> =>
   (await import(pathToFileURL(join(repoRoot, path)).href)) as T
@@ -54,14 +46,13 @@ const { PUBLISH, runChain, bumpPackages, changedFiles } = await load<{
   bumpPackages: (result: Outcome, at: string) => string[]
   changedFiles: (result: Outcome) => string[]
 }>('scripts/paqad-chain/chain.mjs')
-const { refusePackages, releasePackages, dryRun, release } = await load<{
+const { dryRun } = await load<{ dryRun: (options: { root: string }) => { packed: string[] } }>(
+  'scripts/npm-release.mjs',
+)
+const { refusePackages, releasePackages } = await load<{
   refusePackages: (packages: Pkg[], tag: string, preLaunch: boolean) => void
   releasePackages: (root: string, preLaunch?: boolean) => Pkg[]
-  dryRun: (options: { root: string }) => { packed: string[] }
-  release: (options: { root: string; tag: string; verified: boolean; io: Io }) => {
-    published: string[]
-  }
-}>('scripts/npm-release.mjs')
+}>('scripts/npm-release/refusals.mjs')
 
 const RC4 = 'contract-v1.0.0-rc.4'
 const GUARD = 'packages/contract/src/pinning/schema-versions.ts'
@@ -238,24 +229,17 @@ const releaseRepo = (overrides: Record<string, string> = {}, preLaunch = true): 
   return root
 }
 
-const fakeIo = (root: string) => {
-  const calls: string[] = []
-  const io: Io = {
-    git: (args) => git(root, args),
-    tagCommit: (tag) => git(root, ['rev-list', '-n', '1', `refs/tags/${tag}`]),
-    lockfileCurrent: () => true,
-    isPublished: () => false,
-    publish: (dir) => calls.push(dir),
-  }
-  return { io, calls }
+/** The version check a release and its pack job make of a repository's packages. */
+const checked = (root: string): void => {
+  const preLaunch = preLaunchOf(root)
+  refusePackages(releasePackages(root, preLaunch), 'v1.2.0', preLaunch)
 }
 
-void test('AC-6 AC-10: pre-launch, v1.2.0 passes with the held packages at 1.0.0, and the dry run packs them at 1.2.0', () => {
+void test('AC-6 AC-10 AC-85: pre-launch, v1.2.0 passes with the held packages at 1.0.0, and the dry run packs them at 1.2.0', () => {
   const root = releaseRepo()
-  const { io, calls } = fakeIo(root)
-  const { published } = release({ root, tag: 'v1.2.0', verified: true, io })
-  assert.deepEqual(published.sort(), ['@baori/baori@1.2.0', '@baori/brain@1.2.0'])
-  assert.deepEqual(calls.sort(), ['packages/baori', 'packages/brain'])
+  assert.doesNotThrow(() => {
+    checked(root)
+  })
   const { packed } = dryRun({ root })
   assert.deepEqual(
     packed.sort(),
@@ -266,9 +250,10 @@ void test('AC-6 AC-10: pre-launch, v1.2.0 passes with the held packages at 1.0.0
 
 void test('AC-6: pre-launch, a non-held package off the tag is still refused, naming the pre-launch exemption', () => {
   const root = releaseRepo({ baori: '1.1.0' })
-  const { io, calls } = fakeIo(root)
   assert.throws(
-    () => release({ root, tag: 'v1.2.0', verified: true, io }),
+    () => {
+      checked(root)
+    },
     (error: Error) =>
       error.message.includes('does not match the version of @baori/baori@1.1.0') &&
       error.message.includes(
@@ -276,17 +261,13 @@ void test('AC-6: pre-launch, a non-held package off the tag is still refused, na
       ) &&
       !error.message.includes('@baori/contract'),
   )
-  assert.deepEqual(calls, [])
 })
 
 void test('AC-7: after launch the same tree is refused because the held packages stay at 1.0.0', () => {
   const root = releaseRepo({}, false)
-  const { io, calls } = fakeIo(root)
-  assert.throws(
-    () => release({ root, tag: 'v1.2.0', verified: true, io }),
-    /@baori\/contract@1\.0\.0/,
-  )
-  assert.deepEqual(calls, [])
+  assert.throws(() => {
+    checked(root)
+  }, /@baori\/contract@1\.0\.0/)
 })
 
 void test('AC-10 AC-79 AC-82: after a chain bump of the real package tree the signer carries the common version and the release checks pass for the v* tag', async () => {

@@ -225,7 +225,7 @@ void test('AC-64: packaging is dry-run on every build, for every public package 
   )
   const dry = commands.indexOf('node scripts/npm-release.mjs --dry-run')
   assert.ok(dry > commands.indexOf('npm run build'), 'the dry run does not follow the build')
-  for (const file of ['scripts/npm-release.mjs', 'scripts/npm-release/io.mjs']) {
+  for (const file of ['scripts/npm-release.mjs', 'scripts/npm-release/publish.mjs']) {
     assert.doesNotMatch(
       readFileSync(join(root, file), 'utf8'),
       /'publish', '--dry-run'/,

@@ -47,7 +47,8 @@ export const refuseTarball = (files, version) => {
   return manifest
 }
 
-const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+/** The sha256 of some bytes, as release.json records it. */
+export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 /** Packs the staged packages of `into` into `out` in publish order and gives each tarball's name, file and sha256. */
 export const packStaged = ({ into, packages, out, version }) => {
@@ -96,4 +97,31 @@ export const writeRelease = ({ root, out, version, binaries }) => {
   const packages = packRelease({ root, out, version, binaries })
   writeFileSync(join(out, RECORD), `${JSON.stringify({ version, packages }, null, 2)}\n`)
   return packages
+}
+
+const refuseFiles = (dir, said) => {
+  throw new Error(
+    `${said} in ${dir}, so these are not the files the pack job made: run the release again from its pack job.`,
+  )
+}
+
+/** The packages of a packed release in publish order, each with its file, bytes and manifest. Refuses any other file. */
+export const readRelease = (dir) => {
+  const { version, packages } = JSON.parse(readFileSync(join(dir, RECORD), 'utf8'))
+  const named = packages.map((one) => one.file)
+  const there = readdirSync(dir).filter((file) => file !== RECORD)
+  const missing = named.filter((file) => !there.includes(file))
+  const extra = there.filter((file) => !named.includes(file))
+  if (missing.length > 0) refuseFiles(dir, `${missing.join(', ')} is missing`)
+  if (extra.length > 0) refuseFiles(dir, `${extra.join(', ')} is not in ${RECORD}`)
+  return {
+    version,
+    packages: packages.map((one) => {
+      const bytes = readFileSync(join(dir, one.file))
+      if (sha256(bytes) !== one.sha256) refuseFiles(dir, `${one.file} has another sha256`)
+      const files = tarballFiles(bytes)
+      const manifest = JSON.parse(files.get('package.json').body.toString('utf8'))
+      return { ...one, path: join(dir, one.file), files, manifest }
+    }),
+  }
 }
