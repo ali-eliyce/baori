@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
@@ -16,10 +18,9 @@ interface Io {
 interface Release {
   releasePackages: (root: string) => { manifest: { version: string } }[]
   refusePackages: (packages: unknown[], tag: string, preLaunch: boolean) => void
-  dryRun: (options: {
-    root: string
-    io: { dryRun: (dir: string) => void; packedFiles: (dir: string) => string[] }
-  }) => { packed: string[] }
+  dryRun: (options: { root: string; packedFiles: (dir: string) => string[] }) => {
+    packed: string[]
+  }
   release: (options: { root: string; tag: string; verified: boolean; io: Io }) => {
     published: string[]
     skipped: string[]
@@ -227,12 +228,8 @@ void test('AC-801 (A-02): the dry run fails when a packed tarball lacks its main
   const root = repo({
     leaf: { main: './dist/index.js', bin: { leaf: './bin/leaf.js' } },
   })
-  const files = (list: string[]) => ({
-    dryRun: () => undefined,
-    packedFiles: () => list,
-  })
   assert.throws(
-    () => dryRun({ root, io: files(['package.json', 'bin/leaf.js']) }),
+    () => dryRun({ root, packedFiles: () => ['package.json', 'bin/leaf.js'] }),
     /@x\/leaf@1\.2\.0 would ship without dist\/index\.js/,
   )
   const core = repo({
@@ -240,14 +237,76 @@ void test('AC-801 (A-02): the dry run fails when a packed tarball lacks its main
     leaf: { bin: './bin/leaf.js' },
   })
   assert.throws(
-    () => dryRun({ root: core, io: files(['package.json']) }),
+    () => dryRun({ root: core, packedFiles: () => ['package.json'] }),
     /would ship without dist\/index\.js/,
   )
   const both = dryRun({
     root,
-    io: files(['package.json', 'dist/index.js', 'bin/leaf.js']),
+    packedFiles: () => ['package.json', 'dist/index.js', 'bin/leaf.js'],
   })
   assert.equal(both.packed.length, 3)
+})
+
+interface DryRunRegistry {
+  readonly url: string
+  readonly asked: string[]
+}
+
+/** A registry on 127.0.0.1 that knows every version asked for, or none, and records each request. */
+const dryRunRegistry = async (holdsEvery: boolean): Promise<DryRunRegistry> => {
+  const asked: string[] = []
+  const server = createServer((request, response) => {
+    asked.push(request.url ?? '')
+    response.writeHead(holdsEvery ? 200 : 404, { 'content-type': 'application/json' })
+    response.end(holdsEvery ? JSON.stringify({ versions: { '1.2.0': {} } }) : '{}')
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  after(() => server.close())
+  const { port } = server.address() as AddressInfo
+  return { url: `http://127.0.0.1:${String(port)}/`, asked }
+}
+
+/** How the command ended for a repository against one registry. */
+const dryRunAgainst = (root: string, registry: string): Promise<{ code: number; said: string }> =>
+  new Promise((resolve) => {
+    execFile(
+      process.execPath,
+      [join(repoRoot, 'scripts/npm-release.mjs'), '--dry-run', '--root', root],
+      { env: { ...process.env, npm_config_registry: registry } },
+      (error, stdout, stderr) => {
+        resolve({ code: Number(error?.code ?? 0), said: `${stdout}${stderr}` })
+      },
+    )
+  })
+
+void test('AC-1 AC-2: the dry run answers the same for a registry that holds every version and one that holds none', async () => {
+  const registries = [await dryRunRegistry(true), await dryRunRegistry(false)]
+  const cases = [
+    { root: repo(), code: 0, said: /dry run packed 3 packages, published none/ },
+    {
+      root: repo({ leaf: { main: './dist/index.js' } }),
+      code: 1,
+      said: /@x\/leaf@1\.2\.0 would ship without dist\/index\.js/,
+    },
+    {
+      root: repo({ leaf: { bin: { leaf: './bin/leaf.js' } } }),
+      code: 1,
+      said: /@x\/leaf@1\.2\.0 would ship without bin\/leaf\.js/,
+    },
+    { root: repo({ core: { private: true } }), code: 1, said: /@x\/core is still private/ },
+  ]
+  for (const one of cases) {
+    for (const registry of registries) {
+      const ended = await dryRunAgainst(one.root, registry.url)
+      assert.equal(ended.code, one.code, ended.said)
+      assert.match(ended.said, one.said)
+    }
+  }
+  assert.deepEqual(
+    registries.flatMap((registry) => registry.asked),
+    [],
+    'the dry run asked the registry',
+  )
 })
 
 void test('every package the release publishes carries one version, so one tag can publish them all', () => {

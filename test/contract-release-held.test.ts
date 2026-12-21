@@ -58,10 +58,9 @@ const { PUBLISH, publishList, runChain, bumpPackages, changedFiles } = await loa
 const { refusePackages, releasePackages, dryRun, release } = await load<{
   refusePackages: (packages: Pkg[], tag: string, preLaunch: boolean) => void
   releasePackages: (root: string, preLaunch?: boolean) => Pkg[]
-  dryRun: (options: {
-    root: string
-    io: { dryRun: (dir: string) => void; packedFiles: (dir: string) => string[] }
-  }) => { packed: string[] }
+  dryRun: (options: { root: string; packedFiles: (dir: string) => string[] }) => {
+    packed: string[]
+  }
   release: (options: { root: string; tag: string; verified: boolean; io: Io }) => {
     published: string[]
   }
@@ -263,7 +262,10 @@ void test('AC-6 AC-10: pre-launch, v1.2.0 passes with the held packages at 1.0.0
   const dryRunCalls: string[] = []
   const { packed } = dryRun({
     root,
-    io: { dryRun: (dir) => dryRunCalls.push(dir), packedFiles: () => ['package.json'] },
+    packedFiles: (dir) => {
+      dryRunCalls.push(dir)
+      return ['package.json']
+    },
   })
   assert.deepEqual(packed.sort(), ['@baori/baori@1.2.0', '@baori/brain@1.2.0'])
   assert.ok(dryRunCalls.every((dir) => !HELD_PACKAGES.includes(dir)))

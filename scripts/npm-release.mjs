@@ -2,8 +2,8 @@
 // Publishes every public workspace package under packages/ whose version is not on the registry yet, in
 // dependency order, with provenance. It runs from the npm-release workflow's publish job on a v<version> tag,
 // after the verify job passed. Authentication is the GitHub OIDC trusted publisher: no token is stored or read.
-// With --dry-run, as every CI build runs it, it packs every public package through npm's publish dry run and
-// sends nothing to the registry. Before launch the held contract pin-path packages (HELD_PACKAGES in
+// With --dry-run, as every CI build runs it, it packs every public package and checks the packed files. It asks the
+// registry nothing, so a version that is already on npm changes nothing. Before launch the held contract pin-path packages (HELD_PACKAGES in
 // scripts/contract-pack/tag.mjs) are left out of the version check, the dry run and the publish.
 import { execFileSync } from 'node:child_process'
 import process from 'node:process'
@@ -113,8 +113,8 @@ const refuseMissingTargets = (manifest, files) => {
   }
 }
 
-/** Runs npm's publish dry run for every package, in dependency order, so packaging is proven on every build. */
-export const dryRun = ({ root, io = realIo(root) }) => {
+/** Packs every package without writing or sending anything, in dependency order, so packaging is proven on every build. */
+export const dryRun = ({ root, packedFiles = (dir) => packedFilesOf(root, dir) }) => {
   const packages = releasePackages(root)
   const priv = packages.filter((one) => one.manifest.private === true)
   if (priv.length > 0) {
@@ -122,10 +122,8 @@ export const dryRun = ({ root, io = realIo(root) }) => {
       `${priv.map((one) => one.manifest.name).join(', ')} is still private: remove "private": true from each package.json so it can be published.`,
     )
   }
-  const packedFiles = io.packedFiles ?? ((dir) => packedFilesOf(root, dir))
   const packed = []
   for (const one of dependencyOrder(packages)) {
-    io.dryRun(one.dir)
     refuseMissingTargets(one.manifest, packedFiles(one.dir))
     packed.push(`${one.manifest.name}@${one.manifest.version}`)
   }

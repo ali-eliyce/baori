@@ -205,7 +205,7 @@ void test('AC-57: the crypto nightly runs the swap drill and the end-date check 
 })
 
 interface DryRun {
-  dryRun: (options: { root: string; io: { dryRun: (dir: string) => void } }) => {
+  dryRun: (options: { root: string; packedFiles?: (dir: string) => string[] }) => {
     packed: string[]
   }
 }
@@ -227,16 +227,25 @@ void test('AC-64 AC-10: packaging is dry-run on every build and never packs a he
   )
   const dry = commands.indexOf('node scripts/npm-release.mjs --dry-run')
   assert.ok(dry > commands.indexOf('npm run build'), 'the dry run does not follow the build')
-  const io = readFileSync(join(root, 'scripts/npm-release/io.mjs'), 'utf8')
-  assert.match(io, /\['publish', '--dry-run', '--ignore-scripts', '--access', 'public'\]/)
+  for (const file of ['scripts/npm-release.mjs', 'scripts/npm-release/io.mjs']) {
+    assert.doesNotMatch(
+      readFileSync(join(root, file), 'utf8'),
+      /'publish', '--dry-run'/,
+      `${file} asks the registry in the dry run, which refuses a version already on npm`,
+    )
+  }
   const { dryRun } = (await import(
     pathToFileURL(join(root, 'scripts/npm-release.mjs')).href
   )) as DryRun
-  const packed: string[] = []
-  const result = dryRun({ root, io: { dryRun: (dir) => packed.push(dir) } })
+  const { packed } = dryRun({ root })
   const { readPackages } = (await import(
     pathToFileURL(join(root, 'scripts/npm-release/order.mjs')).href
-  )) as { readPackages: (at: string) => { dir: string; manifest: { private?: boolean } }[] }
+  )) as {
+    readPackages: (at: string) => {
+      dir: string
+      manifest: { name: string; version: string; private?: boolean }
+    }[]
+  }
   const { isHeld, preLaunchOf } = (await import(
     pathToFileURL(join(root, 'scripts/contract-pack/tag.mjs')).href
   )) as {
@@ -244,9 +253,8 @@ void test('AC-64 AC-10: packaging is dry-run on every build and never packs a he
     preLaunchOf: (at: string) => boolean
   }
   const preLaunch = preLaunchOf(root)
-  const publicDirs = readPackages(root)
+  const wanted = readPackages(root)
     .filter((one) => one.manifest.private !== true && !isHeld(one.dir, preLaunch))
-    .map((one) => one.dir)
-  assert.deepEqual([...packed].sort(), [...publicDirs].sort())
-  assert.equal(result.packed.length, publicDirs.length)
+    .map((one) => `${one.manifest.name}@${one.manifest.version}`)
+  assert.deepEqual([...packed].sort(), [...wanted].sort())
 })
