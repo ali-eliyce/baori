@@ -111,6 +111,9 @@ void test('AC-72: a change to a package, the runtime, an example or the release 
     'scripts/npm-release/stage.mjs',
     'scripts/runtime-binaries.mjs',
     'scripts/clean-machine/walk.mjs',
+    'scripts/after-release.mjs',
+    'scripts/contract-pack/tag.mjs',
+    'scripts/deploy-pin/check.mjs',
   ])
     assert.ok(areasOf([file]).has('release'), file)
   for (const name of ['pack', ...PROOFS]) assert.equal(checkNamed(name).area, 'release')
@@ -124,6 +127,33 @@ void test('AC-72: a change to a package, the runtime, an example or the release 
   }
   for (const name of PROOFS)
     assert.deepEqual(blocking({ ...green, [name]: { result: 'failure' } }), [`${name}: failure`])
+})
+
+/** A script with every file of the repository it imports, near or far. */
+const withImports = (file: string, seen = new Set<string>()): Set<string> => {
+  if (seen.has(file)) return seen
+  seen.add(file)
+  for (const [, , near] of read(file).matchAll(/(from |import\()'(\.[^']+)'/g))
+    withImports(join(file, '..', near ?? ''), seen)
+  return seen
+}
+
+void test('AC-72: every file the release and clean-machine scripts import asks for the clean machine too', () => {
+  const entries = [
+    'scripts/npm-release.mjs',
+    'scripts/runtime-binaries.mjs',
+    'scripts/after-release.mjs',
+    'scripts/clean-machine.mjs',
+    'scripts/clean-machine/container.mjs',
+    'scripts/clean-machine/host.mjs',
+    'scripts/clean-machine/start.mjs',
+  ]
+  const files = [...new Set(entries.flatMap((file) => [...withImports(file)]))]
+  assert.ok(files.includes('scripts/deploy-pin/check.mjs') && files.length > 25, files.join())
+  assert.deepEqual(
+    files.filter((file) => !areasOf([file]).has('release')),
+    [],
+  )
 })
 
 void test('AC-73 AC-74 AC-75: each platform is started: macOS from a Linux build, arm64 Linux on its own runner, Intel under Rosetta', () => {

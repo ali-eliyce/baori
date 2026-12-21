@@ -21,7 +21,7 @@ const AREAS = [
   ],
   [
     'release',
-    /^((packages|runtime|examples)\/|scripts\/(npm-release|clean-machine|runtime-binaries)|plugins\/build\/)/u,
+    /^((packages|runtime|examples)\/|scripts\/(npm-release|clean-machine|runtime-binaries|after-release|contract-pack\/tag|deploy-pin\/)|plugins\/build\/)/u,
   ],
   [
     'listing',
