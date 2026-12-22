@@ -100,12 +100,12 @@ One lookup in `src/cli/program/` serves every command that needs a program: the 
 2. **The installed package.** Otherwise `@baori/runtime-<os>-<cpu>`, found the way Node finds a dependency of `baori`, so npm and pnpm layouts both work. The program runs where the package manager put it.
 3. **A named refusal.** Nothing else is searched, built or downloaded: not the PATH, and no variable, `.env` entry or setting chooses a program.
 
-| Code                  | When                                                                     | Fix in the sentence                     |
-| --------------------- | ------------------------------------------------------------------------ | --------------------------------------- |
-| `guard-no-platform`   | the platform is not in `runtime-platforms.json`                          | the four platforms, and WSL for Windows |
-| `guard-not-installed` | the package is missing, as after `npm install --omit=optional`           | `npm install --include=optional`        |
-| `guard-mismatch`      | the version or the sha256 differs, or `runtime-digests.json` is unusable | install again                           |
-| `guard-cannot-start`  | the file is right, but the system refuses to run it                      | the file and the system's reason        |
+| Code                  | When                                                                                                  | Fix in the sentence                     |
+| --------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `guard-no-platform`   | the platform is not in `runtime-platforms.json`                                                       | the four platforms, and WSL for Windows |
+| `guard-not-installed` | the package is missing, as after `npm install --omit=optional`                                        | `npm install --include=optional`        |
+| `guard-mismatch`      | the version or the sha256 differs, or `runtime-digests.json` is unusable                              | install again                           |
+| `guard-cannot-start`  | the file is right, but the system refuses to run it, or its header is for another system or processor | the file and the system's reason        |
 
 Before each start the file is hashed and compared with `runtime-digests.json`, which the release writes into the published `baori`. The check finds a changed, cut or mixed-version file. It does not protect against a taken-over npm account or CI, nor against someone who can already write to `node_modules`.
 

@@ -4009,6 +4009,13 @@ Status: accepted. The developer handed the decisions to the paqad chief architec
   - _Ease of use:_ invisible until it fails, and then it names the file and one fix.
   - _Security, us and customers:_ it catches a changed, cut or mixed-version file. It does not protect against a taken-over npm account or CI.
   - _Rejected:_ no check, and signing at each release.
+- **After the sha256, the header of the program.** A Linux run on GitHub found that Linux gives a file of another processor to `/bin/sh`, which ends with exit 127 and no reason, so no `guard-cannot-start` came. Before each start `baori` therefore reads the first bytes: an ELF program of this processor on Linux, a Mach-O program holding this processor on macOS, or a `#!` script may start; anything else is `guard-cannot-start`, with the file and what it is.
+  - _Scalability:_ the bytes are already read for the sha256, so nothing more is read.
+  - _Maintenance:_ two numbers for each processor, beside the platform table.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ the sentence says which system and processor the file is for, and the same on Linux and macOS.
+  - _Security, us and customers:_ nothing is started that this machine would not run as a program; the sha256 is still checked first.
+  - _Rejected:_ reading exit 127 of the shell after the start, which a program may give itself and which would let the shell run the file.
 - **F3, platforms: macOS and Linux, each on arm64 and x64.** One table names them for the build, the packages and the error text. Alpine and WSL use the Linux programs.
   - _Scalability:_ a new platform is one row.
   - _Maintenance:_ it matches the code that stops the guard by process group.
