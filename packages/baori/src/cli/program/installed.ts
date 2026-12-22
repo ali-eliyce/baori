@@ -12,6 +12,7 @@ import {
   type Program,
   type ProgramAt,
 } from '../../errors/programs/programs.js'
+import { foreignReason } from './header.js'
 import { inPlugin } from './home.js'
 
 /** One row of runtime-platforms.json, which the release builds from as well. */
@@ -64,27 +65,39 @@ function expected(home: string, here: string, at: ProgramAt): string | undefined
 }
 
 /** The version and the sha256 of the installed program, or nothing when either cannot be read. */
-function found(folder: string, program: Program): { version: unknown; digest: string } | undefined {
+function found(
+  folder: string,
+  program: Program,
+): { version: unknown; digest: string; bytes: Buffer } | undefined {
   try {
     const { version } = readJson(join(folder, 'package.json')) as { version?: unknown }
     const bytes = readFileSync(join(folder, program))
-    return { version, digest: createHash('sha256').update(bytes).digest('hex') }
+    return { version, digest: createHash('sha256').update(bytes).digest('hex'), bytes }
   } catch {
     return undefined
   }
 }
 
-function refuseUnrunnable(program: Program, file: string): void {
+/** The first bytes of a program and the machine it is to start on. */
+interface StartOn {
+  readonly bytes: Buffer
+  readonly machine: Machine
+}
+
+/** Refuses a program this machine would not run: no right to run it, or a file for another system or processor. */
+function refuseUnrunnable(program: Program, file: string, start: StartOn): void {
   try {
     accessSync(file, constants.X_OK)
   } catch (error) {
     throw programCannotStart(program, file, (error as Error).message)
   }
+  const foreign = foreignReason(start.bytes, start.machine)
+  if (foreign !== undefined) throw programCannotStart(program, file, foreign)
 }
 
 /**
  * The ready program of an installed baori, checked before each start: its platform, its package, then its version and
- * sha256 against baori's own list. It is run where npm put it. No variable, setting or folder of the project is read,
+ * sha256 against baori's own list, then that this machine can run it. It is run where npm put it. No variable, setting or folder of the project is read,
  * and nothing is built, searched on the PATH or downloaded instead.
  */
 export function installedProgram(
@@ -101,6 +114,6 @@ export function installedProgram(
   if (wanted === undefined || have?.digest !== wanted || have.version !== version)
     throw programMismatch(at)
   const file = join(folder, program)
-  refuseUnrunnable(program, file)
+  refuseUnrunnable(program, file, { bytes: have.bytes, machine })
   return file
 }

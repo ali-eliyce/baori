@@ -190,13 +190,18 @@ void test('AC-39: a matching program the system refuses to run is guard-cannot-s
     assert.match(error.message, /EACCES/)
   }
   const foreign = install('\u007fELF of another processor')
-  const deploy = await refusal(() => find(foreign.home, 'deploy'))
-  assert.equal(deploy.code, 'guard-cannot-start')
-  assert.match(deploy.message, /^The deploy program could not start: .*\/deploy \(spawn /)
-  const guard = String(await find(foreign.home, 'guard'))
-  assert.throws(() => guardTools(foreign.project, guard), /^BuildError: The guard could not start/)
-  const scale = { binary: guard, root: foreign.project, worker: 'http://w', agent: 'a', file: 'f' }
-  for (const binary of [guard, join(foreign.project, 'gone')]) {
+  for (const program of programs) {
+    const refused = await refusal(() => find(foreign.home, program))
+    assert.equal(refused.code, 'guard-cannot-start')
+    assert.match(
+      refused.message,
+      new RegExp(`^The ${called[program]} could not start: .*/${program} \\(it is a Linux program`),
+    )
+  }
+  const guard = join(locked.runtime, 'guard')
+  assert.throws(() => guardTools(locked.project, guard), /^BuildError: The guard could not start/)
+  const scale = { binary: guard, root: locked.project, worker: 'http://w', agent: 'a', file: 'f' }
+  for (const binary of [guard, join(locked.project, 'gone')]) {
     const scaled = await refusal(() => runScale({ ...scale, binary }))
     assert.equal(scaled.code, 'guard-cannot-start')
   }
