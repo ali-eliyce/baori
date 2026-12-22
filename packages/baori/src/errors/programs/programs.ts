@@ -65,7 +65,7 @@ export function programCannotStart(program: Program, file: string, reason: strin
 export function programCannotRun(program: Program, file: string, reason: string): BuildError {
   return new BuildError(
     'guard-cannot-start',
-    `The ${names[program]} was not started, as ${file} cannot run on this machine: ${reason}. ${reinstall}`,
+    `The ${names[program]} was not started, as ${file} cannot run on this machine: ${reason}. This version of baori carries a program that does not fit this machine, so install another version of baori and report this to the Baori project.`,
   )
 }
 

@@ -196,7 +196,7 @@ void test('AC-39: a matching program the system refuses to run is guard-cannot-s
     assert.match(
       refused.message,
       new RegExp(
-        `^The ${called[program]} was not started, as .*/${program} cannot run on this machine: it is a Linux program[^.]*, and this machine is ${here}\\. Delete node_modules and run npm install again`,
+        `^The ${called[program]} was not started, as .*/${program} cannot run on this machine: it is a Linux program[^.]*, and this machine is ${here}\\. This version of baori carries a program that does not fit this machine, so install another version of baori`,
       ),
     )
   }

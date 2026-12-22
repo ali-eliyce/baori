@@ -36,7 +36,7 @@ void test('AC-39: a program refused by its header says the system was never aske
   assert.equal(error.code, 'guard-cannot-start')
   assert.equal(
     error.message,
-    `The deploy program was not started, as /m/deploy cannot run on this machine: ${reason}. Delete node_modules and run npm install again, then run the command again.`,
+    `The deploy program was not started, as /m/deploy cannot run on this machine: ${reason}. This version of baori carries a program that does not fit this machine, so install another version of baori and report this to the Baori project.`,
   )
   assert.doesNotMatch(error.message, /system refused/)
   const row = readFileSync(CATALOGUE, 'utf8')
