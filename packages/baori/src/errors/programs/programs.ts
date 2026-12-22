@@ -61,6 +61,14 @@ export function programCannotStart(program: Program, file: string, reason: strin
   )
 }
 
+/** A program whose header is for another system or processor. The system is never asked, so it was not started. */
+export function programCannotRun(program: Program, file: string, reason: string): BuildError {
+  return new BuildError(
+    'guard-cannot-start',
+    `The ${names[program]} was not started, as ${file} cannot run on this machine: ${reason}. ${reinstall}`,
+  )
+}
+
 /** Stops with the system's reason when a run of the guard never started; a run that started passes. */
 export function refuseUnstarted(
   file: string,

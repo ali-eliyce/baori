@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 
 import {
+  programCannotRun,
   programCannotStart,
   programMismatch,
   programNoPlatform,
@@ -92,7 +93,7 @@ function refuseUnrunnable(program: Program, file: string, start: StartOn): void 
     throw programCannotStart(program, file, (error as Error).message)
   }
   const foreign = foreignReason(start.bytes, start.machine)
-  if (foreign !== undefined) throw programCannotStart(program, file, foreign)
+  if (foreign !== undefined) throw programCannotRun(program, file, foreign)
 }
 
 /**

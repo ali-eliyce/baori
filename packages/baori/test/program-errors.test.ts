@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
+import { programCannotRun } from '../src/errors/programs/programs.js'
 import { cliCases } from './cli-error-cases.js'
 
 const CATALOGUE = join(import.meta.dirname, '../../../docs/modules/framework/error-catalog.md')
@@ -26,4 +27,23 @@ void test('AC-40: each new refusal has a row in the catalogue, a case in the err
       return true
     })
   }
+})
+
+void test('AC-39: a program refused by its header says the system was never asked, under the same code and row', () => {
+  const reason =
+    'it is a Linux program for another processor (ELF machine 183), and this machine is linux-x64'
+  const error = programCannotRun('deploy', '/m/deploy', reason)
+  assert.equal(error.code, 'guard-cannot-start')
+  assert.equal(
+    error.message,
+    `The deploy program was not started, as /m/deploy cannot run on this machine: ${reason}. Delete node_modules and run npm install again, then run the command again.`,
+  )
+  assert.doesNotMatch(error.message, /system refused/)
+  const row = readFileSync(CATALOGUE, 'utf8')
+    .split('\n')
+    .find((one) => one.startsWith('| `guard-cannot-start`'))
+  assert.match(
+    String(row),
+    /was not started, as <file> cannot run on this machine: <what the file is for>/,
+  )
 })
