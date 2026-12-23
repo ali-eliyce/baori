@@ -97,7 +97,7 @@ void test('AC-26: shared files run every area, a docs change runs only the check
   )
 })
 
-void test('AC-26: the gate is red when scope, static or fast did not pass, or any job failed or was cancelled', () => {
+void test('AC-26: the gate is red when scope, static or fast did not pass, or any other job neither passed nor was skipped', () => {
   assert.deepEqual(
     blocking({
       scope: { result: 'success' },
@@ -123,6 +123,19 @@ void test('AC-26: the gate is red when scope, static or fast did not pass, or an
       view: { result: 'cancelled' },
     }),
     ['view: cancelled'],
+  )
+  const green = {
+    scope: { result: 'success' },
+    static: { result: 'success' },
+    fast: { result: 'success' },
+  }
+  for (const result of ['abandoned', 'a-result-github-adds-later', 'timed_out', 'neutral', ''])
+    assert.deepEqual(blocking({ ...green, 'clean-machine-macos': { result } }), [
+      `clean-machine-macos: ${result}`,
+    ])
+  assert.deepEqual(
+    blocking({ ...green, view: { result: 'success' }, pack: { result: 'skipped' } }),
+    [],
   )
 })
 
