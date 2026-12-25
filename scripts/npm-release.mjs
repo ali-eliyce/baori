@@ -1,152 +1,58 @@
 #!/usr/bin/env node
-// Publishes every public workspace package under packages/ whose version is not on the registry yet, in
-// dependency order, with provenance. It runs from the npm-release workflow's publish job on a v<version> tag,
-// after the verify job passed. Authentication is the GitHub OIDC trusted publisher: no token is stored or read.
-// With --dry-run, as every CI build runs it, it packs every public package through npm's publish dry run and
-// sends nothing to the registry. Before launch the held contract pin-path packages (HELD_PACKAGES in
-// scripts/contract-pack/tag.mjs) are left out of the version check, the dry run and the publish.
-import { execFileSync } from 'node:child_process'
+// The npm release (.github/workflows/npm-release.yml), in three commands. All use one staged copy, in which every
+// package carries the release's exact version (npm-release/stage.mjs), the held pin-path packages included: only their
+// files in the repository stay at 1.0.0 before launch.
+//   --dry-run                      packs every package and checks the files; every CI build runs it. Asks npm nothing.
+//   --pack --binaries <dir> --out <dir> [--tag v<version>]
+//                                  the pack job: adds the runtime packages of the built binaries, and writes the
+//                                  tarballs with release.json, their sha256 list. Holds no right to publish.
+//                                  BAORI_RUNTIME_SHA256 holds the outputs of the build jobs, the sha256 of each program.
+//   --verified --tag v<version> --tarballs <dir>
+//                                  the publish job: checks those very files and sends what npm lacks, in dependency
+//                                  order, with provenance. It installs and builds nothing, so this path loads only
+//                                  Node's own modules. Authentication is the GitHub OIDC trusted publisher: no token.
+//                                  BAORI_RELEASE_RECORD holds the sha256 of release.json, from the pack job's output.
 import process from 'node:process'
-import { join, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { HELD_PACKAGES, isHeld, preLaunchOf } from './contract-pack/tag.mjs'
+import { preLaunchOf } from './contract-pack/tag.mjs'
 import { realIo } from './npm-release/io.mjs'
-import { dependencyOrder, readPackages } from './npm-release/order.mjs'
+import { readPackages } from './npm-release/order.mjs'
+import { inScratch, packRelease, writeRelease } from './npm-release/pack.mjs'
+import { release } from './npm-release/publish.mjs'
+import { refuseOtherPrograms } from './npm-release/runtime-packages.mjs'
+import {
+  commonVersion,
+  refuseLockfile,
+  refusePackages,
+  refusePins,
+  refusePrivate,
+  releasePackages,
+} from './npm-release/refusals.mjs'
 
 /**
- * The packages a release checks, packs and publishes: every package under packages/, without the held pin-path
- * packages while the contract is pre-launch (they stay at 1.0.0 and never go to public npm).
+ * Stages and packs every package with the runtime packages of the built `binaries` into `out`, and records each
+ * tarball's sha256. With a `tag` the packages must carry its version and the deploy pins must be filled. `built` holds
+ * the sha256 of the programs from the build jobs, and a `tag` needs it. Sends nothing.
  */
-export const releasePackages = (root, preLaunch = preLaunchOf(root)) =>
-  readPackages(root).filter((one) => !isHeld(one.dir, preLaunch))
-
-const refuseRepository = ({ tag, verified, io }) => {
-  if (verified !== true) {
-    throw new Error(
-      'the verify job has not passed: run this only from the publish job, which needs the verify job, and pass --verified there.',
-    )
+export const pack = ({ root, out, binaries, tag, built, io }) => {
+  refusePrivate(readPackages(root))
+  if (tag !== undefined) {
+    refusePackages(releasePackages(root), tag, preLaunchOf(root))
+    refusePins(io)
   }
-  if (!/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(tag ?? '')) {
-    throw new Error(`the tag ${tag ?? '(none)'} is not v<version>: push a tag such as v1.0.0.`)
-  }
-  if (io.git(['status', '--porcelain']) !== '') {
-    throw new Error(
-      'the working tree has uncommitted changes: commit or discard them and tag a clean commit.',
-    )
-  }
-  const tagged = io.tagCommit(tag)
-  if (tagged === '' || tagged !== io.git(['rev-parse', 'HEAD'])) {
-    throw new Error(
-      `the tag ${tag} is not at HEAD: check out the tagged commit, or move the tag to the commit you mean to release.`,
-    )
-  }
+  refuseLockfile(io)
+  if (tag !== undefined || built !== undefined) refuseOtherPrograms({ root, binaries, built })
+  return writeRelease({ root, out, binaries, version: commonVersion(root) })
 }
 
-/** Refuses private packages and any package whose version is not the tag's (held packages are filtered out before). */
-export const refusePackages = (packages, tag, preLaunch) => {
-  const priv = packages.filter((one) => one.manifest.private === true)
-  if (priv.length > 0) {
-    throw new Error(
-      `${priv.map((one) => one.manifest.name).join(', ')} is still private: remove "private": true from each package.json before releasing.`,
-    )
-  }
-  const version = tag.slice(1)
-  const odd = packages.filter((one) => one.manifest.version !== version)
-  if (odd.length > 0) {
-    throw new Error(
-      `the tag ${tag} does not match the version of ${odd.map((one) => `${one.manifest.name}@${one.manifest.version}`).join(', ')}: set every package to ${version} or tag the version the packages carry.${preLaunch ? ` Before launch ${HELD_PACKAGES.join(', ')} are exempt: they stay at 1.0.0 and are never published.` : ''}`,
-    )
-  }
-}
-
-/** Throws the first refusal as a sentence that names the fix. Publishes nothing. */
-export const refuse = ({ root, tag, verified, io }) => {
-  refuseRepository({ tag, verified, io })
-  const pins = io.pinProblems?.() ?? []
-  if (pins.length > 0) {
-    throw new Error(
-      `the deploy pins are not ready: ${pins.join('; ')}. Fill them with node scripts/deploy-pin.mjs fill (an owner step), then tag again.`,
-    )
-  }
-  const preLaunch = preLaunchOf(root)
-  const packages = releasePackages(root, preLaunch)
-  refusePackages(packages, tag, preLaunch)
-  if (!io.lockfileCurrent()) {
-    throw new Error(
-      'package-lock.json is out of date: run npm install, commit the lockfile and tag again.',
-    )
-  }
-  return packages
-}
-
-/**
- * The files npm would pack for the package in dir, from npm's own dry run. Inside a workspace npm answers an object
- * keyed by package name; elsewhere, a list.
- */
-const packedFilesOf = (root, dir) => {
-  const out = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
-    cwd: join(root, dir),
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  const [info] = Object.values(JSON.parse(out))
-  return info.files.map((file) => file.path)
-}
-
-/** The main and bin targets a package.json names, as paths relative to the package. */
-const targetsOf = (manifest) => {
-  const bin = typeof manifest.bin === 'string' ? [manifest.bin] : Object.values(manifest.bin ?? {})
-  return [manifest.main, ...bin]
-    .filter((target) => typeof target === 'string')
-    .map((target) => target.replace(/^\.\//, ''))
-}
-
-/** Throws a sentence naming each main or bin target the packed files lack, so an unbuilt package never ships. */
-const refuseMissingTargets = (manifest, files) => {
-  const packed = new Set(files.map((file) => file.replace(/^package\//, '')))
-  const missing = targetsOf(manifest).filter((target) => !packed.has(target))
-  if (missing.length > 0) {
-    throw new Error(
-      `${manifest.name}@${manifest.version} would ship without ${missing.join(', ')}: build the package (npm run build) before packing, and list the folder in its files.`,
-    )
-  }
-}
-
-/** Runs npm's publish dry run for every package, in dependency order, so packaging is proven on every build. */
-export const dryRun = ({ root, io = realIo(root) }) => {
-  const packages = releasePackages(root)
-  const priv = packages.filter((one) => one.manifest.private === true)
-  if (priv.length > 0) {
-    throw new Error(
-      `${priv.map((one) => one.manifest.name).join(', ')} is still private: remove "private": true from each package.json so it can be published.`,
-    )
-  }
-  const packedFiles = io.packedFiles ?? ((dir) => packedFilesOf(root, dir))
-  const packed = []
-  for (const one of dependencyOrder(packages)) {
-    io.dryRun(one.dir)
-    refuseMissingTargets(one.manifest, packedFiles(one.dir))
-    packed.push(`${one.manifest.name}@${one.manifest.version}`)
-  }
-  return { packed }
-}
-
-/** Publishes the packages the registry lacks, in dependency order. Returns what it published and skipped. */
-export const release = ({ root, tag, verified, io = realIo(root) }) => {
-  const packages = refuse({ root, tag, verified, io })
-  const published = []
-  const skipped = []
-  for (const one of dependencyOrder(packages)) {
-    const { name, version } = one.manifest
-    if (io.isPublished(name, version)) {
-      skipped.push(`${name}@${version}`)
-      continue
-    }
-    io.publish(one.dir)
-    published.push(`${name}@${version}`)
-  }
-  return { published, skipped }
+/** Stages and packs every package, held ones too, without writing under root or sending anything. */
+export const dryRun = ({ root }) => {
+  refusePrivate(readPackages(root))
+  const version = commonVersion(root)
+  const packed = inScratch((out) => packRelease({ root, out, version }))
+  return { packed: packed.map((one) => `${one.name}@${one.version}`) }
 }
 
 const option = (args, name) => {
@@ -154,26 +60,43 @@ const option = (args, name) => {
   return at < 0 ? undefined : args[at + 1]
 }
 
+const packCommand = async (args, root) => {
+  const { packIo } = await import('./npm-release/pack-io.mjs')
+  const packed = pack({
+    root,
+    out: resolve(option(args, '--out') ?? 'dist/npm-release'),
+    binaries: resolve(option(args, '--binaries') ?? 'dist/runtime-binaries'),
+    tag: option(args, '--tag'),
+    built: process.env.BAORI_RUNTIME_SHA256,
+    io: packIo(root),
+  })
+  return packed.map((one) => `${one.sha256}  ${one.file}`).join('\n')
+}
+
+/** Runs the one command the flags name and gives what it says. */
+const run = async (args) => {
+  const root = resolve(option(args, '--root') ?? '.')
+  if (args.includes('--dry-run')) {
+    const { packed } = dryRun({ root })
+    return `npm-release: dry run packed ${packed.length} packages, published none`
+  }
+  if (args.includes('--pack')) return packCommand(args, root)
+  const { published, skipped } = await release({
+    root,
+    tag: option(args, '--tag') ?? process.env.GITHUB_REF_NAME,
+    verified: args.includes('--verified'),
+    tarballs: resolve(option(args, '--tarballs') ?? 'dist/npm-release'),
+    record: process.env.BAORI_RELEASE_RECORD,
+    io: realIo(root),
+  })
+  return `npm-release: published ${published.length}, already on the registry ${skipped.length}`
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const args = process.argv.slice(2)
   try {
-    if (args.includes('--dry-run')) {
-      const { packed } = dryRun({ root: resolve(option(args, '--root') ?? '.') })
-      process.stdout.write(
-        `npm-release: dry run packed ${packed.length} packages, published none\n`,
-      )
-      process.exit(0)
-    }
-    const { published, skipped } = release({
-      root: resolve(option(args, '--root') ?? '.'),
-      tag: option(args, '--tag') ?? process.env.GITHUB_REF_NAME,
-      verified: args.includes('--verified'),
-    })
-    process.stdout.write(
-      `npm-release: published ${published.length}, already on the registry ${skipped.length}\n`,
-    )
+    process.stdout.write(`${await run(process.argv.slice(2))}\n`)
   } catch (error) {
     process.stderr.write(`npm-release: ${error.message}\n`)
-    process.exit(1)
+    process.exitCode = 1
   }
 }

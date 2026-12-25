@@ -2,6 +2,18 @@
 
 The bin is `packages/baori/bin/baori.js`. For what it does not do, see the [limits](business.md#limits). Every error is the catalog's sentence with exit code 1, and no stack trace: see the [error catalog](../../error-catalog.md).
 
+## `baori create [folder] --draft <file> | --example <name>`
+
+Makes a new project and prints the next commands. The app lands in `agents/` under the folder.
+
+| Given              | Does                                                                                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `--draft <file>`   | Checks the draft description and writes the project, by default under the current folder.                                                |
+| `--example <name>` | Copies a shipped example into a new or empty folder, with no network call.                                                               |
+| No flag            | In an earlier Baori project, adds its missing bundle file. Anywhere else it refuses, and names the `--example` command and the examples. |
+
+`npm create baori` runs the same command with the same arguments. With no flag, outside an earlier Baori project, it makes the `support-triage` example, in the folder named or in a new folder `support-triage`. Put `--` before the flags: `npm create baori my-app -- --example support-triage`. Below Node 25 it refuses and writes nothing.
+
 ## `baori build`
 
 Loads the project from the current directory and writes one `.baori/plans/<agent>.json` per agent.
@@ -26,7 +38,7 @@ The block holds, in this order: the view link as its first line, set apart by a 
 
 | Exit | When                                                                                                                            |
 | ---- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | SIGINT, SIGTERM or SIGHUP, at any point, a first `go build` included                                                            |
+| 0    | SIGINT, SIGTERM or SIGHUP, at any point, a first `go build` in a clone included                                                 |
 | 1    | A build error, a bad `samples.json`, a start that failed, or the guard or the worker stopping on its own, named in the sentence |
 
 ## `samples.json`

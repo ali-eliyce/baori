@@ -231,7 +231,7 @@ void test('AC-307: a guard that refuses to start reports its last non-log line o
       assert.ok(error instanceof BuildError)
       assert.equal(
         error.message,
-        'The guard stopped before it was serving: a delivery declaration is refused: the secret ERP_HOOK_SECRET is not set. Fix that, then run baori dev again.',
+        'The guard stopped before it was serving: a delivery declaration is refused: the secret ERP_HOOK_SECRET is not set. Fix that, then run the command again.',
       )
       return true
     })

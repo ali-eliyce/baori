@@ -3,6 +3,7 @@ import { join } from 'node:path'
 
 import { environmentWith } from '../../config.js'
 import { connectionsFile, storeFile } from '../build/config-files.js'
+import { refuseUnstarted } from '../../errors/programs/programs.js'
 
 /** The embedded store file, relative to the project root. */
 const storeFilePath = 'storage/baori.db'
@@ -49,6 +50,7 @@ export const signInGuard =
     const env = environmentWith(running.key === undefined ? {} : { [keyEnv]: running.key })
     const args = [...signInArgs(root, verb, extra), ...reachOf(running)]
     const run = spawnSync(binary, args, { cwd: root, encoding: 'utf8', env })
+    refuseUnstarted(binary, run)
     if (run.status !== 0) {
       const first = run.stderr.trim().split('\n')[0] ?? ''
       throw new Error(

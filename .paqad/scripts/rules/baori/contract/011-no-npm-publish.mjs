@@ -5,7 +5,7 @@
 // scope: changed-files
 // runtime: node
 // per_file: true
-// false_positive_surface: "Reads workflow files under .github/workflows, every package.json and the scripts and hooks under scripts/ and .githooks/, and flags any npm, pnpm or yarn publish and npm dist-tag outside the one npm release path: .github/workflows/npm-release.yml (environment npm-publish, id-token: write, no npm token) and scripts/npm-release.mjs with scripts/npm-release/. A publish command built from pieces at run time, or held in a file outside those paths, is not seen."
+// false_positive_surface: "Reads workflow files under .github/workflows, every package.json and the scripts and hooks under scripts/ and .githooks/, and flags any npm, pnpm or yarn publish and npm dist-tag outside the one npm release path: .github/workflows/npm-release.yml (environment npm-publish, id-token: write, no npm token) and scripts/npm-release.mjs with scripts/npm-release/, which also holds the owner's set-up script for empty placeholders. A publish command built from pieces at run time, or held in a file outside those paths, is not seen."
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -32,7 +32,7 @@ for (const file of files) {
     continue;
   }
   for (const m of text.matchAll(PUBLISH)) {
-    findings.push({ file, line: text.slice(0, m.index).split('\n').length, severity: 'high', message: `${file} runs '${m[0]}'. Fix: npm publishing runs only from .github/workflows/npm-release.yml through scripts/npm-release.mjs; contract artifacts also ship as tarballs on a contract-v<version> tag with npm run contract:pack.` });
+    findings.push({ file, line: text.slice(0, m.index).split('\n').length, severity: 'high', message: `${file} runs '${m[0]}'. Fix: a version that holds code is published only from .github/workflows/npm-release.yml through scripts/npm-release.mjs, and an empty placeholder only by the owner's set-up script under scripts/npm-release/; contract artifacts also ship as tarballs on a contract-v<version> tag with npm run contract:pack.` });
   }
 }
 process.stdout.write(JSON.stringify({ rule_id: 'RL-720d', kind: 'deterministic', findings }));

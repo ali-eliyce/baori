@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os'
 import { join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
-import { addBundleToEarlierProject, createProject } from '../../create/create.js'
+import { addBundleToEarlierProject, createProject, isBaoriProject } from '../../create/create.js'
 import type { HookResult } from '../../create/checker-files.js'
 import { readDraftFile } from '../../create/draft.js'
-import { draftMissing, flagsBoth } from '../../create/errors.js'
-import { copyExample } from '../../create/example/examples.js'
+import { flagsBoth, nothingGiven } from '../../create/errors.js'
+import { copyExample, shippedExamples } from '../../create/example/examples.js'
 import { badFlag } from '../../errors/cli.js'
 import { sandboxGate } from '../../sandbox/gate.js'
 import { sandboxSettingsWriter } from '../../sandbox/writer.js'
@@ -22,11 +22,17 @@ export interface CreateFlags {
   readonly folder: string | undefined
   readonly draft: string | undefined
   readonly example?: string | undefined
+  /** Set by npm create baori when it was given no flag: make the first example instead of refusing. */
+  readonly starter?: boolean
 }
 
 /** Reads the flags of baori create. npm create baori passes the same arguments. */
 export function createFlagsOf(args: readonly string[]): CreateFlags {
-  const options = { draft: { type: 'string' }, example: { type: 'string' } } as const
+  const options = {
+    draft: { type: 'string' },
+    example: { type: 'string' },
+    starter: { type: 'boolean' },
+  } as const
   let parsed
   try {
     parsed = parseArgs({ args: [...args], options, allowPositionals: true })
@@ -34,8 +40,13 @@ export function createFlagsOf(args: readonly string[]): CreateFlags {
     throw badFlag('baori create takes a folder and --draft <file> or --example <name>', usage)
   }
   const [folder, ...more] = parsed.positionals
-  if (more.length > 0) throw badFlag('baori create takes one folder', usage)
-  const { draft, example } = parsed.values
+  if (more.length > 0)
+    throw badFlag(
+      `baori create takes one folder, and it was given ${[folder, ...more].join(', ')}. With npm create, put -- before the flags: npm create baori my-app -- --example support-triage`,
+      usage,
+    )
+  const { draft, example, starter } = parsed.values
+  if (starter === true) return { folder, draft, starter }
   return example === undefined ? { folder, draft } : { folder, draft, example }
 }
 
@@ -62,6 +73,7 @@ export async function createCommand(
   seams: CreateSeams,
 ): Promise<number> {
   if (flags.example !== undefined && flags.draft !== undefined) throw flagsBoth()
+  if (flags.starter === true) return startWithExample(flags.folder, io)
   if (flags.example !== undefined) return createFromExample(flags.example, flags.folder, io)
   if (flags.draft === undefined) return rerunWithoutDraft(resolve(io.cwd, flags.folder ?? '.'), io)
   const draft = readDraftFile(resolve(io.cwd, flags.draft))
@@ -101,13 +113,29 @@ function hookSentence(hook: HookResult | undefined, io: Io): void {
 /** baori create with no --draft: only an earlier Baori project can be topped up; anything else needs a draft. */
 function rerunWithoutDraft(target: string, io: Io): number {
   const added = addBundleToEarlierProject(target)
-  if (added === undefined) throw draftMissing('--draft (no file given)')
+  if (added === undefined) throw nothingGiven(shippedExamples())
   io.out(
     added.unchanged === true
       ? `The Baori project in ${target} already has .paqad/configs/bundle.yaml; nothing changed.`
       : `Added ${added.written.join(', ')} to the Baori project in ${target} so Paqad runs under Baori's name; no other file changed.`,
   )
   return 0
+}
+
+const firstExample = 'support-triage'
+
+/**
+ * npm create baori with no flag: a new person has no draft yet, so it makes the first example, in the folder they
+ * named or in one of its own name. A folder that is an earlier Baori project is only topped up, as by baori create.
+ */
+async function startWithExample(folder: string | undefined, io: Io): Promise<number> {
+  const target = resolve(io.cwd, folder ?? '.')
+  if (isBaoriProject(target)) return rerunWithoutDraft(target, io)
+  const others = shippedExamples().filter((name) => name !== firstExample)
+  io.out(
+    `No description was given, so this uses the ${firstExample} example. The others are ${others.join(', ')}: npm create baori my-app -- --example <name>. To start from your own description: npm create baori my-app -- --draft <file>.`,
+  )
+  return createFromExample(firstExample, folder ?? firstExample, io)
 }
 
 /** baori create --example: copies a shipped example into a new folder, then says where it is and what is next. */

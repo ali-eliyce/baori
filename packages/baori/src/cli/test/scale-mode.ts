@@ -4,6 +4,7 @@ import { join } from 'node:path'
 
 import { startWorker } from '../../worker/index.js'
 import { buildProject } from '../build/build-project.js'
+import { buildsFromSource } from '../program/home.js'
 import type { GuardBuild } from '../guard-process.js'
 import type { Io } from '../io.js'
 import { anyFailed, deferredLines, reportLines, type ScaleReport } from './scale-checks.js'
@@ -64,7 +65,7 @@ export async function scaleMode(io: Io, seams: ScaleSeams): Promise<number> {
   }
   const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'baori-test-')))
   try {
-    io.out('Building the guard. The first build can take a minute.')
+    if (buildsFromSource()) io.out('Building the guard. The first build can take a minute.')
     const binary = await seams.buildGuard({ scratch })
     const worker = await startWorker({ root, plans: built.plans, port: 0 })
     let reports: ScaleReport[]

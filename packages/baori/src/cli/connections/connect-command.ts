@@ -60,12 +60,14 @@ export function connectFlagsOf(args: readonly string[]): ConnectFlags {
 /** Builds the guard binary into a scratch folder for one ask, and removes it when done. */
 async function withBinary<T>(make: (binary: string) => T): Promise<{ ask: T; done: () => void }> {
   const scratch = mkdtempSync(join(tmpdir(), 'baori-connect-'))
-  const binary = await buildGuard({ scratch })
-  return {
-    ask: make(binary),
-    done: () => {
-      rmSync(scratch, { recursive: true, force: true })
-    },
+  const done = (): void => {
+    rmSync(scratch, { recursive: true, force: true })
+  }
+  try {
+    return { ask: make(await buildGuard({ scratch })), done }
+  } catch (error) {
+    done()
+    throw error
   }
 }
 

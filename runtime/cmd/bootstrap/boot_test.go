@@ -40,10 +40,17 @@ func TestMain(m *testing.M) {
 	case "term":
 		awaitTerm()
 	case "port":
-		_ = os.WriteFile(os.Getenv(keyPortFile), []byte(os.Getenv(helperPortKey)), 0o600) //nolint:gosec // the test's file
+		writePortFile(os.Getenv(keyPortFile), os.Getenv(helperPortKey))
 		os.Exit(0)
 	}
 	os.Exit(m.Run())
+}
+
+// writePortFile writes the port as docker/runtime/worker.mjs does: into <file>.tmp, then a rename onto the file, so
+// the boot never reads a file that is created but not yet written.
+func writePortFile(file, port string) {
+	_ = os.WriteFile(file+".tmp", []byte(port), 0o600) //nolint:gosec // the test's file
+	_ = os.Rename(file+".tmp", file)                   //nolint:gosec // the test's file
 }
 
 // lockedLog is a log the started processes and the test can share.

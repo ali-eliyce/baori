@@ -12,6 +12,7 @@ import { brainCodes } from '../brain/errors.js'
 import { learningCodes } from '../learning/errors.js'
 import { laptopCodes } from '../release/release-errors.js'
 import { usageCodes } from '../usage/errors.js'
+import { programCodes } from './programs/codes.js'
 
 /** The catalog entries that loading the project and an agent and building its plan raise. */
 export const declarationCodes = [
@@ -80,9 +81,6 @@ const commandCodes = [
   'no-agents',
   'plans-folder-link',
   'bad-samples',
-  'go-missing',
-  'runtime-missing',
-  'guard-stopped',
   'dev-part-died',
   'rebuild-kept',
   'explain-no-plan',
@@ -121,6 +119,7 @@ export const catalogCodes: readonly [
   ...typeof planCodes,
   ...typeof workerCodes,
   ...typeof commandCodes,
+  ...typeof programCodes,
   ...typeof webhookCodes,
   ...typeof configCodes,
   ...typeof connectorCodes,
@@ -139,6 +138,7 @@ export const catalogCodes: readonly [
   ...planCodes,
   ...workerCodes,
   ...commandCodes,
+  ...programCodes,
   ...webhookCodes,
   ...configCodes,
   ...connectorCodes,

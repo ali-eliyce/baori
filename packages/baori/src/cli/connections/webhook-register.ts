@@ -13,6 +13,7 @@ import {
   type PastedPlan,
   type WebhookPlan,
 } from '../../webhooks/registration.js'
+import { refuseUnstarted } from '../../errors/programs/programs.js'
 
 /** What `guard webhooks` prints: the vendor's registration state, never a secret. */
 export interface WebhookState {
@@ -75,6 +76,7 @@ export const webhookGuard =
       encoding: 'utf8',
       env: projectEnvironment(root),
     })
+    refuseUnstarted(binary, run)
     if (run.status !== 0) {
       const first = run.stderr.trim().split('\n')[0] ?? ''
       return { state: 'failed', reason: first === '' ? 'the guard stopped' : first }

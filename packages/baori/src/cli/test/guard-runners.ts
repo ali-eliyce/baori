@@ -16,6 +16,7 @@ import { startWorker } from '../../worker/index.js'
 import { buildProject, type Built } from '../build/build-project.js'
 import { guardFiles, plansFolder } from '../build/plans-folder.js'
 import { devBearer } from '../dev/dev-key.js'
+import { buildsFromSource } from '../program/home.js'
 import { startGuardProcess, type GuardBuild } from '../guard-process.js'
 
 /** What the guard runners need: the project, how the guard's binary is made, and where progress is said. */
@@ -60,7 +61,8 @@ const seen = (ending?: Ending): Observed => ({
 
 async function start(parts: GuardRunnerParts, scratch: string, built: Built): Promise<Started> {
   const { root, say } = parts
-  say('Building the guard to run the case tests on fakes. The first build can take a minute.')
+  if (buildsFromSource())
+    say('Building the guard to run the case tests on fakes. The first build can take a minute.')
   const binary = await parts.buildGuard({ scratch })
   const worker = await startWorker({ root, plans: built.plans, port: 0 })
   const guard = await startGuardProcess({

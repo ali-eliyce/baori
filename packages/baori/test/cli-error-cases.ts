@@ -21,6 +21,12 @@ import {
   storyRunOpen,
   storyUnknownRun,
 } from '../src/errors/cli.js'
+import {
+  programCannotStart,
+  programMismatch,
+  programNoPlatform,
+  programNotInstalled,
+} from '../src/errors/programs/programs.js'
 
 const raising = (raise: () => unknown) => async (): Promise<void> => {
   await Promise.resolve()
@@ -30,6 +36,9 @@ const refusing = (made: Error) =>
   raising(() => {
     throw made
   })
+
+const ready = { program: 'guard', package: '@baori/runtime-linux-x64', version: '1.0.0' } as const
+const windows = { here: 'win32-x64', known: ['linux-x64'] }
 
 /** The CLI's catalog entries. Each is also reached through its command in the CLI tests. */
 export const cliCases: readonly [CatalogCode, string, () => Promise<unknown>][] = [
@@ -55,6 +64,14 @@ export const cliCases: readonly [CatalogCode, string, () => Promise<unknown>][] 
   ['go-missing', 'no go on the PATH', refusing(goMissing())],
   ['runtime-missing', 'no runtime folder', refusing(runtimeMissing())],
   ['guard-stopped', 'a guard that stops before serving', refusing(guardStopped('taken'))],
+  ['guard-not-installed', 'no runtime package', refusing(programNotInstalled(ready))],
+  ['guard-mismatch', 'a guard of another release', refusing(programMismatch(ready))],
+  ['guard-no-platform', 'Windows', refusing(programNoPlatform('guard', windows))],
+  [
+    'guard-cannot-start',
+    'a guard on a noexec disk',
+    refusing(programCannotStart('guard', '/m/guard', 'EACCES')),
+  ],
   ['dev-part-died', 'a process that stops on its own', refusing(devPartDied('guard', 'code 1'))],
   ['rebuild-kept', 'a rebuild that does not land', refusing(rebuildKept('no valid plan'))],
   ['explain-no-plan', 'explain with no built plan', refusing(explainNoPlan('refund'))],

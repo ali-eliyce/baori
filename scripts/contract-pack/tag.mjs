@@ -18,8 +18,8 @@ export const preLaunchOf = (root) => {
 
 /**
  * The packages the contract pin path packs, held at 1.0.0 while preLaunchOf says pre-launch: the paqad chain never
- * bumps them and npm-release never checks, packs or publishes them (AF-D164, D-01M7WS5T4Q9PM1JPT92MCNRVFZ). The only
- * copy of this list; at launch the PRE_LAUNCH switch alone returns them to the normal release rules.
+ * bumps them (AF-D164). npm-release publishes them at the version of the release, written only into its staged copy
+ * (D-01MABKQGPW1RTA2VVQVWE5WPR2). The only copy of this list; the PRE_LAUNCH switch alone ends the hold.
  */
 export const HELD_PACKAGES = Object.freeze([
   'packages/contract',

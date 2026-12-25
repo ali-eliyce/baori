@@ -7,6 +7,8 @@ import console from 'node:console'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
+import { refuseSignerChange, signerReview } from './signer.mjs'
+
 const SEMVER = /^\d+\.\d+\.\d+$/
 
 /** Runs one command with an argument array and returns { status, stdout, stderr }. */
@@ -95,12 +97,14 @@ export function openPullRequest({ version, next, note, files, exec = run }) {
   call('git', ['checkout', '-b', branch])
   call('git', ['add', '--', ...files])
   call('git', ['commit', '-m', title])
+  refuseSignerChange(call)
   if (open) {
     checkOpen(call, branch, open)
     return { outcome: 'existing', url: open.url }
   }
+  const body = `${note}\n\n${signerReview(call)}`
   pushBranch(call, branch, pulls)
-  const create = ['pr', 'create', '--title', title, '--body', note]
+  const create = ['pr', 'create', '--title', title, '--body', body]
   const created = call('gh', [...create, '--base', 'main', '--head', branch])
   return { outcome: 'opened', url: created.stdout.trim() }
 }

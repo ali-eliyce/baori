@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// The one required check (CI plan section 3, stage 3): green only when scope, static and fast passed and no other job
-// of the checks workflow failed or was cancelled. A heavy job is skipped only when the change does not need it, since
-// it waits on fast, so a skip never hides a failure. NEEDS is the workflow's toJSON(needs); REUSE=true means scope
-// found a passed pull request run on this exact tree, so only scope has to pass.
+// The one required check (CI plan section 3, stage 3): green only when scope, static and fast passed and every other
+// job of the checks workflow passed or was skipped. A heavy job is skipped only when the change does not need it, since
+// it waits on fast, so a skip never hides a failure. Any other result blocks: a failure, a cancel, a job GitHub never
+// gave a runner ("abandoned") or a result GitHub adds later. NEEDS is the workflow's toJSON(needs); REUSE=true means
+// scope found a passed pull request run on this exact tree, so only scope has to pass.
 import process from 'node:process'
 
 const ALWAYS = ['scope', 'static', 'fast']
@@ -15,7 +16,7 @@ export function blocking(needs, reused = false) {
     .filter(([name, job]) =>
       ALWAYS.includes(name)
         ? job.result !== 'success'
-        : ['failure', 'cancelled'].includes(job.result),
+        : !['success', 'skipped'].includes(job.result),
     )
     .map(([name, job]) => `${name}: ${job.result}`)
 }

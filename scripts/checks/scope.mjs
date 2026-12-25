@@ -20,6 +20,10 @@ const AREAS = [
     /^(packages|test|scripts|examples|plugins)\/|\.(ts|tsx|mjs|js)$|^(eslint|knip|\.jscpd|\.prettier)/u,
   ],
   [
+    'release',
+    /^((packages|runtime|examples)\/|scripts\/(npm-release|clean-machine|runtime-binaries|after-release|contract-pack\/tag|deploy-pin\/)|plugins\/build\/)/u,
+  ],
+  [
     'listing',
     /^(verified-packages\.json|packages\/connector-|packages\/baori\/src\/connector\/|scripts\/listing)/u,
   ],

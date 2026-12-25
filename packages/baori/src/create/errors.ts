@@ -59,6 +59,14 @@ export const conflicts = (paths: readonly string[]): CreateRefusal =>
     'Move them aside, then run baori create again.',
   )
 
+/** baori create with neither a draft nor an example, with the shipped examples and the command for one. */
+export const nothingGiven = (shipped: readonly string[]): CreateRefusal =>
+  new CreateRefusal(
+    'create_draft_missing',
+    'There is no draft description: --draft names no file.',
+    `Describe your agent to the AI in your editor; it writes the draft file. Then run baori create --draft <file>. Or start from an example with baori create my-app --example support-triage. The examples are: ${shipped.join(', ')}.`,
+  )
+
 export const exampleUnknown = (name: string, shipped: readonly string[]): CreateRefusal =>
   new CreateRefusal(
     'create_example_unknown',

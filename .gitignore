@@ -27,6 +27,9 @@ examples/tmp-*
 # The store and the scratch copies of an example app the tests make in its storage/ and remove on exit (AC-82).
 examples/*/agents/storage/
 
+# The storage/ line baori build and baori dev give an app they run in place; a created project gets its own.
+examples/*/agents/.gitignore
+
 # Copies of fixture projects the tests make beside them and remove when done.
 **/test/__fixtures__/tmp-*/
 

@@ -56,7 +56,7 @@ for (const [kind, code] of kinds) {
   })
 }
 
-void test('a guard that fails, prints no JSON or holds no answer is one sentence', async () => {
+void test('AC-39: a guard that fails, prints no JSON or holds no answer is one sentence', async () => {
   const guard = fake.guard()
   const failed = (script: Readonly<Record<string, unknown>>): Promise<string> => {
     fake.answers(script)
@@ -72,7 +72,7 @@ void test('a guard that fails, prints no JSON or holds no answer is one sentence
   assert.match(await refuses(call('t'), 'connector-guard-failed'), /holds no result/)
   await refuses(call('u'), 'connector-answer-malformed')
   const missing = listTools({ ...guard, binary: join(fake.scratch, 'absent') }, 'tracker')
-  assert.match(await refuses(missing, 'connector-guard-failed'), /its binary could not start/)
+  assert.match(await refuses(missing, 'guard-cannot-start'), /^The guard could not start: .*ENOENT/)
 })
 
 void test('the fake guard answers are replaced whole, never written in place, so a guard starting at that moment reads one whole answer', () => {

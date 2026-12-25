@@ -6,6 +6,7 @@ import { sendFirstPolicy } from '../cli/deploy/first-send.js'
 import type { OnInterrupt } from '../cli/deploy/image/aws-redact.js'
 import { rerunOf } from '../cli/deploy/rerun.js'
 import type { Io } from '../cli/io.js'
+import { BuildError } from '../errors/BuildError.js'
 import { deployPinRefused, deployStepFailed } from '../errors/deploy/deploy-errors.js'
 import type { GoRunner } from './set-up-options.js'
 
@@ -41,6 +42,13 @@ function printedPin(stdout: string): string | undefined {
   }
 }
 
+/** Why there is no pin in the answer, with the last line the runner wrote to stderr when it failed. */
+function noPin({ code, stderr }: Awaited<ReturnType<GoRunner>>): string {
+  const said = code === 0 ? '' : (stderr.trim().split('\n').at(-1) ?? '')
+  const reason = 'the runner did not print the runtime pin it installs'
+  return said === '' ? reason : `${reason} (${said})`
+}
+
 const offeredOther = 'the runner offered a runtime that is not the one runtime-pin.json names'
 
 /**
@@ -57,13 +65,12 @@ export async function offeredRuntime(
   try {
     ran = await runner([...args, '--print-pin'])
   } catch (error) {
+    if (error instanceof BuildError) throw error
     throw deployPinRefused(`the runner gave no answer to --print-pin (${(error as Error).message})`)
   }
   const pin = printedPin(ran.stdout)
   if (pin === runtime) return
-  throw deployPinRefused(
-    pin === undefined ? 'the runner did not print the runtime pin it installs' : offeredOther,
-  )
+  throw deployPinRefused(pin === undefined ? noPin(ran) : offeredOther)
 }
 
 /** A runner whose printed runtime pin must be the one the shipped pin names; any other is refused before a build. */

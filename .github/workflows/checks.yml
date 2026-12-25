@@ -33,6 +33,7 @@ jobs:
       view: ${{ steps.plan.outputs.view }}
       go_race: ${{ steps.plan.outputs.go_race }}
       listing: ${{ steps.plan.outputs.listing }}
+      pack: ${{ steps.plan.outputs.pack }}
       dockerproofs_rest: ${{ steps.plan.outputs.dockerproofs_rest }}
       builder_sandbox: ${{ steps.plan.outputs.builder_sandbox }}
     steps:
@@ -425,6 +426,167 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }} || true
 
+  runtime-binaries:
+    needs: [scope, fast]
+    if: needs.scope.outputs.pack == 'true'
+    name: runtime-binaries (${{ matrix.platform }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    # The matrix legs share these outputs, so each platform has its own name and sets only that one.
+    outputs:
+      darwin-arm64: ${{ steps.build.outputs.darwin-arm64 }}
+      darwin-x64: ${{ steps.build.outputs.darwin-x64 }}
+      linux-arm64: ${{ steps.build.outputs.linux-arm64 }}
+      linux-x64: ${{ steps.build.outputs.linux-x64 }}
+    strategy:
+      fail-fast: true
+      matrix:
+        platform: [darwin-arm64, darwin-x64, linux-arm64, linux-x64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache: false
+      - name: Build the guard and the deploy program of this platform with the Go of runtime/go.mod
+        id: build
+        env:
+          BAORI_PLATFORM: ${{ matrix.platform }}
+        run: node scripts/checks.mjs --only runtime-binaries --all
+      - name: Hand the two programs to the pack job, which records their sha256 and packs them at mode 755
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runtime-${{ matrix.platform }}
+          path: dist/runtime-binaries
+          if-no-files-found: error
+          retention-days: 5
+
+  pack:
+    needs: [scope, runtime-binaries]
+    if: needs.scope.outputs.pack == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    outputs:
+      record: ${{ steps.record.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: Install with no install scripts
+        run: npm ci --ignore-scripts
+      - name: Build the contract, the framework and the view
+        run: npm run build
+      - name: The programs of every platform, built once
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: runtime-*
+          path: dist/runtime-binaries
+          merge-multiple: true
+      - name: Stage every package at the next version and pack it, with the very programs the builds made
+        env:
+          BAORI_RUNTIME_SHA256: ${{ toJSON(needs.runtime-binaries.outputs) }}
+        run: node scripts/checks.mjs --only pack --all
+      - name: Give the sha256 of the record outside the artifact
+        id: record
+        run: echo "sha256=$(sha256sum dist/npm-release/release.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: Hand the tarballs on, with the programs inside them at mode 755
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-release
+          path: dist/npm-release
+          if-no-files-found: error
+          retention-days: 5
+
+  same-bytes:
+    needs: [scope, fast]
+    if: needs.scope.outputs.pack == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: runtime/go.mod
+          cache: false
+      - name: Two builds of one platform in different folders with empty caches give the same bytes
+        run: node scripts/runtime-binaries.mjs --twice --only linux-x64
+
+  clean-machine:
+    needs: [scope, pack]
+    if: needs.scope.outputs.pack == 'true'
+    name: clean-machine (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: The tarballs the pack job made
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-release
+          path: dist/npm-release
+      - name: Install, build, dev and a run on fakes in a container with no Go, no git and no clone
+        env:
+          BAORI_RELEASE_RECORD: ${{ needs.pack.outputs.record }}
+        run: node scripts/checks.mjs --only clean-machine --all
+
+  clean-machine-macos:
+    needs: [scope, pack]
+    if: needs.scope.outputs.pack == 'true'
+    runs-on: macos-15
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 25
+      - name: The tarballs the pack job made
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-release
+          path: dist/npm-release
+      - name: The same walk on macOS, with programs this runner did not build
+        env:
+          BAORI_RELEASE_RECORD: ${{ needs.pack.outputs.record }}
+        run: node scripts/checks.mjs --only clean-machine-macos --all
+      - name: The Intel programs of the release start too, under Rosetta
+        run: |
+          arch -x86_64 /usr/bin/true || softwareupdate --install-rosetta --agree-to-license
+          node scripts/clean-machine/start.mjs --platform darwin-x64
+
   crypto-swap-drill:
     needs: [scope, fast]
     if: needs.scope.outputs.reuse != 'true'
@@ -461,6 +623,11 @@ jobs:
         listing,
         dockerproofs,
         builder-sandbox,
+        runtime-binaries,
+        pack,
+        same-bytes,
+        clean-machine,
+        clean-machine-macos,
         crypto-swap-drill,
       ]
     if: always()

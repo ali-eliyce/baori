@@ -28,6 +28,7 @@ const HAVE = {
     spawnSync('docker', ['info', '--format', '{{json .Runtimes}}'], {
       encoding: 'utf8',
     }).stdout?.includes('runsc') === true,
+  macos: () => process.platform === 'darwin',
   docker: () => spawnSync('docker', ['info'], { stdio: 'ignore' }).status === 0,
   'golangci-lint': () =>
     spawnSync('golangci-lint', ['--version'], { stdio: 'ignore' }).status === 0,

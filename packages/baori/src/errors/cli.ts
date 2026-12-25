@@ -51,21 +51,21 @@ export function badSamples(file: string, why: string): BuildError {
 export function goMissing(): BuildError {
   return new BuildError(
     'go-missing',
-    'baori dev builds the guard with the Go toolchain, and go is not on your PATH. Install Go, then run baori dev again.',
+    'A clone of Baori builds the guard with the Go toolchain, and go is not on your PATH. Install Go, then run the command again.',
   )
 }
 
 export function runtimeMissing(): BuildError {
   return new BuildError(
     'runtime-missing',
-    'baori dev builds the guard from the runtime folder of the Baori repository, and that folder is not beside this package. Run baori dev from a clone of the repository.',
+    'This builds the guard from the runtime folder of the Baori repository, and that folder is not there. Run the command from a clone of the repository.',
   )
 }
 
 export function guardStopped(said: string): BuildError {
   return new BuildError(
     'guard-stopped',
-    `The guard stopped before it was serving: ${said}. Fix that, then run baori dev again.`,
+    `The guard stopped before it was serving: ${said}. Fix that, then run the command again.`,
   )
 }
 
