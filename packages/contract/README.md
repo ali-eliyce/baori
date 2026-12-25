@@ -10,8 +10,9 @@ Inside this repository, installing at the root links it into every workspace:
 npm install
 ```
 
-Outside this repository it is published to npm as `@baori/contract` with provenance from a `v<version>` tag
-(`npm install @baori/contract`). A `contract-v<version>` tag also carries the versioned tarballs, pinned by version and
+Outside this repository, each Baori release from 0.1.2 on publishes it to npm as `@baori/contract` with provenance from
+a `v<version>` tag, at the 0.x version of that release (`npm install @baori/contract`). The files here stay at 1.0.0, and
+until the freeze the npm copy carries no promise to stay compatible. A `contract-v<version>` tag also carries the versioned tarballs, pinned by version and
 sha256 in `pins.json` (`npm run contract:pack`), as an OCI artifact on GHCR. `@baori/contract/signing` signs and checks
 DSSE envelopes (ECDSA P-256, RSA-2048 under a declared scheme, offline keyless Sigstore) and refuses a compact JWS with
 `jws-refused`; `reader/` holds the open reader schemas. The connector-protocol schemas

@@ -11,6 +11,7 @@ const inside = new Set(['.baori/*', '/.baori/*'])
 /** The line that keeps the embedded store file, storage/baori.db, and its side files out of git. */
 const storageLine = 'storage/'
 
+/** The lines the guard takes as covering the store folder; it reads the project's own .gitignore, never git. */
 const storage = new Set(['storage', 'storage/', '/storage', '/storage/', 'storage/*', '/storage/*'])
 
 /**
@@ -46,11 +47,15 @@ function textOf(file: string): string {
   }
 }
 
-/** The trimmed lines of a root .gitignore; a leading star-star slash is dropped, so a line in that form counts as the plain line. */
-const linesOf = (root: string): string[] =>
+/** The trimmed lines of a root .gitignore. */
+const ownLinesOf = (root: string): string[] =>
   textOf(join(root, '.gitignore'))
     .split('\n')
-    .map((line) => line.trim().replace(/^(!?)\*\*\//, '$1'))
+    .map((line) => line.trim())
+
+/** The same lines with a leading star-star slash dropped, so a line in that form counts as the plain line. */
+const linesOf = (root: string): string[] =>
+  ownLinesOf(root).map((line) => line.replace(/^(!?)\*\*\//, '$1'))
 
 /** The .baori lines to add: all of them when no line lists .baori, the missing keep lines after a .baori/* line. */
 function baoriLinesToAdd(lines: readonly string[]): readonly string[] {
@@ -63,16 +68,17 @@ function baoriLinesToAdd(lines: readonly string[]): readonly string[] {
  * Ensures the build output under .baori/ and the store folder storage/ are ignored and the committed
  * records are not: it adds the .baori lines when no line lists .baori, the missing keep lines after a
  * .baori/* line, and the storage/ line when no line lists storage, and nothing twice. A project's own
- * lines are left as they are. Nothing is added when git already ignores and keeps each of them, as a
- * .gitignore above an app under agents/ does.
+ * lines are left as they are. No .baori line is added when git already ignores and keeps each of them, as a
+ * .gitignore above an app under agents/ does. The storage/ line is added even then: the guard keeps no store in a
+ * project whose own .gitignore does not hold it.
  */
 export function ensureIgnored(root: string): void {
-  const lines = linesOf(root)
+  const baori = baoriLinesToAdd(linesOf(root))
   const added = [
-    ...baoriLinesToAdd(lines),
-    ...(lines.some((line) => storage.has(line)) ? [] : [storageLine]),
+    ...(baori.length === 0 || gitHasEveryLine(root) ? [] : baori),
+    ...(ownLinesOf(root).some((line) => storage.has(line)) ? [] : [storageLine]),
   ]
-  if (added.length === 0 || gitHasEveryLine(root)) return
+  if (added.length === 0) return
   const file = join(root, '.gitignore')
   const text = textOf(file)
   const joint = text === '' || text.endsWith('\n') ? '' : '\n'
@@ -89,16 +95,15 @@ function gitIgnores(root: string, path: string): boolean | undefined {
   return undefined
 }
 
-/** A path under the build output, the store and each committed record, and whether git should ignore it. */
+/** A path under the build output and each committed record, and whether git should ignore it. */
 const expected: readonly (readonly [string, boolean])[] = [
   ['.baori/plans/plan.json', true],
-  ['storage/baori.db', true],
   ...keepLines.map(
     (line) => [`${line.slice(1)}${line.endsWith('/') ? 'kept.json' : ''}`, false] as const,
   ),
 ]
 
-/** Whether git, in a work tree, already ignores the build output and the store and keeps every committed record. */
+/** Whether git, in a work tree, already ignores the build output and keeps every committed record. */
 function gitHasEveryLine(root: string): boolean {
   return expected.every(([path, ignored]) => gitIgnores(root, path) === ignored)
 }

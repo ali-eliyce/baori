@@ -37,6 +37,24 @@ const (
 	askedRelease    = "sha256:" + "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12"
 )
 
+// heldLog is a log the wiring's sweeps may still write while a test reads it.
+type heldLog struct {
+	mu   sync.Mutex
+	said bytes.Buffer
+}
+
+func (l *heldLog) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.said.Write(p)
+}
+
+func (l *heldLog) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.said.String()
+}
+
 // secretFile writes a secret into a file of the test's own and gives its path, for a setting's _FILE form.
 func secretFile(t *testing.T, value string) string {
 	t.Helper()
@@ -97,8 +115,8 @@ func TestAC29TheSettingsMigrationsRunAsTheConnectorStarts(t *testing.T) {
 	values = connectorEnv(t, server, map[string]string{
 		dirSetting: t.TempDir(), guardSetting: closedGuard, egretsettings.Setting + "_FILE": secretFile(t, address),
 	})
-	var log bytes.Buffer
-	w = wiring{ctx: t.Context(), clock: wireClock{}, log: &log, listen: listenTCP}
+	log := &heldLog{}
+	w = wiring{ctx: t.Context(), clock: wireClock{}, log: log, listen: listenTCP}
 	parts, err = w.wire(egret.Settings{Env: envFrom(values), Store: &egret.MemoryStore{}, Environment: stagingEnv})
 	feed, ok = parts.Audit.(*auditfeed.Feed)
 	if err != nil || !ok || feed.SettingsSchemaVersion() != 0 || !strings.Contains(log.String(), egretsettings.Setting) ||
@@ -265,4 +283,25 @@ func TestAC29TheObserverListsTheRefusedReleasesAndTheGuardsApprovals(t *testing.
 	if len(listed) != 1 || listed[0].Release != askedRelease || listed[0].Code != "signer-not-trusted" {
 		t.Fatalf("the observed refused releases are %+v", listed)
 	}
+}
+
+func TestHeldLogIsReadWhileASweepWritesIt(t *testing.T) {
+	t.Run("AC-87: the log a sweep writes and a test reads shares one lock", func(t *testing.T) {
+		log := &heldLog{}
+		var sweep sync.WaitGroup
+		sweep.Go(func() {
+			for range 100 {
+				if _, err := log.Write([]byte("s")); err != nil {
+					t.Error(err)
+				}
+			}
+		})
+		for range 100 {
+			_ = log.String()
+		}
+		sweep.Wait()
+		if got := len(log.String()); got != 100 {
+			t.Fatalf("the log holds %d writes, not 100", got)
+		}
+	})
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -21,11 +21,12 @@ const repoWith = (rootIgnore: readonly string[]): string => {
   return dir
 }
 
-void test('a .gitignore above an app under agents/ that ignores and keeps every line gets no second .gitignore', () => {
+void test('AC-54: an app whose parent .gitignore covers every line gets only the storage/ line the guard asks for, once', () => {
   const dir = repoWith(above)
   try {
     ensureIgnored(join(dir, 'agents'))
-    assert.equal(existsSync(join(dir, 'agents', '.gitignore')), false)
+    ensureIgnored(join(dir, 'agents'))
+    assert.equal(readFileSync(join(dir, 'agents', '.gitignore'), 'utf8'), 'storage/\n')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -44,7 +45,7 @@ void test('a .gitignore above that misses a keep line still gets the app its own
   }
 })
 
-void test('a .gitignore in the app that lists the lines in **/ form is taken as covering them', () => {
+void test('AC-54: .baori lines in **/ form are taken as they are, and storage/ is added in the form the guard reads', () => {
   const dir = mkdtempSync(join(tmpdir(), 'baori-ignore-glob-'))
   try {
     const own = [
@@ -54,7 +55,8 @@ void test('a .gitignore in the app that lists the lines in **/ form is taken as 
     ].join('\n')
     writeFileSync(join(dir, '.gitignore'), `${own}\n`)
     ensureIgnored(dir)
-    assert.equal(readFileSync(join(dir, '.gitignore'), 'utf8'), `${own}\n`)
+    ensureIgnored(dir)
+    assert.equal(readFileSync(join(dir, '.gitignore'), 'utf8'), `${own}\nstorage/\n`)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

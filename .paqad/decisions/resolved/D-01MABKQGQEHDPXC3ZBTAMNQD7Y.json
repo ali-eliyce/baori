@@ -1,0 +1,67 @@
+{
+  "id": "D-01MABKQGQEHDPXC3ZBTAMNQD7Y",
+  "category": "spec.expert_conflict",
+  "title": "Experts disagree on fork F6",
+  "context": "Chief architect: RULING. F6 is option B. This pull request carries PR 150's content in commits of its own: the Paqad pin 1.136.2, version 0.1.2 on the released packages including @baori/signer, and verified-packages.json. It is made here with the repository's own chain and listing tools and compared with PR 150's file list; nothing is pushed to PR 150's branch. The owner closes PR 150. Most seats that gave a view preferred A; it is overruled because A needs a push to, and a merge of, a branch this work may not touch.\n1. High scalability: neutral, since it happens once; later chain pull requests go green by the F5 ruling.\n2. Easy maintenance: the version bump, the signer rule and the release code are proven together in one CI run. The price is about 46 mechanical files, kept in separate commits.\n3. Cost effectiveness, for us and for customers: the owner closes one pull request instead of waiting for a fix, reviewing and merging a second one. Customers get the fix sooner, because 0.1.2 is ready when this merges.\n4. Ease of use: one merge leaves main ready for the tag, and nobody can tag v0.1.2 from PR 150 alone and use the number up without the fix.\n5. Security, for us and for customers: the Paqad pin must still be seen by a person: it is its own commit and is named in the pull request description, with the fingerprint check of the chain run on it.\nGives up: a larger pull request, and PR 150's own review thread. If a newer Paqad appears first, it waits for the next chain pull request.\nRejected options and what they would have cost: A, fix and merge PR 150 first: a push to a branch that is the owner's, plus one more owner review and merge. C, close it and wait: a chain run by hand is only a dry run, so there would be no version for the next release (0.1.1 is taken) until Paqad releases again.\nHow to read this pick: the application architect's claim asks for option A and is not followed. The product owner's claim weighs every option without choosing, so it is the one this ruling builds on; the ruling itself is option B.\n\nTarget: fork F6\n- product-owner: Scalability: neutral. Maintenance: A keeps version bumps out of this change, B mixes 45 files in. Cost and ease: A leaves the owner one merge after a developer makes it green, B one close, C waits for a chain run that by hand is only a dry run today, leaving line 5 with no version bump. Security: the same bytes are reviewed in each.\n- application-architect: View: A. Scalability: neutral. Maintenance: keeps version bumps out of this change, unlike B with 45 files. Cost: one small fix, against waiting for a new dispatch in C. Ease: the next release has its version ready. Security: the Paqad pin gets its own review. This change must pass at 0.1.1 and at 0.1.2, so no test may fix the version.\n\n[expert-conflict-fork:e33a53e48953bb30]",
+  "options": [
+    {
+      "option_key": "scalability-neutral-maintenance-a-keeps-",
+      "label": "Scalability: neutral. Maintenance: A keeps version bumps out of this change, B mixes 45 files in. Cost and ease: A leaves the owner one merge after a developer makes it green, B one close, C waits for a chain run that by hand is only a dry run today, leaving line 5 with no version bump. Security: the same bytes are reviewed in each. — product-owner",
+      "one_line_preview": "Scalability: neutral. Maintenance: A keeps version bumps out of this change, B mixes 45 files in. Cost and ease: A leaves the owner one merge after a developer makes it green, B one close, C waits for a chain run that by hand is only a dry run today, leaving line 5 with no version bump. Security: the same bytes are reviewed in each. — product-owner",
+      "trade_off": "Easy maintenance: weighs all three and allows B: one CI run proves bump and release code together Security: the pin change is reviewed as its own commit under B Cost effectiveness: one close for the owner instead of a second review and merge Usability: main is ready for the tag after one merge",
+      "quality_notes": {
+        "easy_maintenance": "weighs all three and allows B: one CI run proves bump and release code together",
+        "security": "the pin change is reviewed as its own commit under B",
+        "cost_effectiveness": "one close for the owner instead of a second review and merge",
+        "usability": "main is ready for the tag after one merge"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "view-a-scalability-neutral-maintenance-k",
+      "label": "View: A. Scalability: neutral. Maintenance: keeps version bumps out of this change, unlike B with 45 files. Cost: one small fix, against waiting for a new dispatch in C. Ease: the next release has its version ready. Security: the Paqad pin gets its own review. This change must pass at 0.1.1 and at 0.1.2, so no test may fix the version. — application-architect",
+      "one_line_preview": "View: A. Scalability: neutral. Maintenance: keeps version bumps out of this change, unlike B with 45 files. Cost: one small fix, against waiting for a new dispatch in C. Ease: the next release has its version ready. Security: the Paqad pin gets its own review. This change must pass at 0.1.1 and at 0.1.2, so no test may fix the version. — application-architect",
+      "trade_off": "Easy maintenance: keeps bump files out, but needs a second branch fixed Security: the pin gets its own pull request review Cost effectiveness: one more owner review and merge Usability: two merges in the right order before the tag",
+      "quality_notes": {
+        "easy_maintenance": "keeps bump files out, but needs a second branch fixed",
+        "security": "the pin gets its own pull request review",
+        "cost_effectiveness": "one more owner review and merge",
+        "usability": "two merges in the right order before the tag"
+      },
+      "evidence": {}
+    },
+    {
+      "option_key": "other",
+      "label": "Option B: carry PR 150's content in this pull request in commits of its own, with the signer at 0.1.2; the owner closes PR 150",
+      "one_line_preview": "Option B: carry PR 150's content in this pull request in commits of its own, with the signer at 0.1.2; the owner closes PR 150",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": "scalability-neutral-maintenance-a-keeps-",
+  "created_at": "2026-12-21T06:13:25.870Z",
+  "status": "resolved",
+  "origin": "expert-conflict",
+  "change": "01MABJ7D9PDBRCZ313HMTZZXD8",
+  "chosen": "other",
+  "rationale": "Chief architect: RULING. F6 is option B. This pull request carries PR 150's content in commits of its own: the Paqad pin 1.136.2, version 0.1.2 on the released packages including @baori/signer, and verified-packages.json. It is made here with the repository's own chain and listing tools and compared with PR 150's file list; nothing is pushed to PR 150's branch. The owner closes PR 150. Most seats that gave a view preferred A; it is overruled because A needs a push to, and a merge of, a branch this work may not touch.\n1. High scalability: neutral, since it happens once; later chain pull requests go green by the F5 ruling.\n2. Easy maintenance: the version bump, the signer rule and the release code are proven together in one CI run. The price is about 46 mechanical files, kept in separate commits.\n3. Cost effectiveness, for us and for customers: the owner closes one pull request instead of waiting for a fix, reviewing and merging a second one. Customers get the fix sooner, because 0.1.2 is ready when this merges.\n4. Ease of use: one merge leaves main ready for the tag, and nobody can tag v0.1.2 from PR 150 alone and use the number up without the fix.\n5. Security, for us and for customers: the Paqad pin must still be seen by a person: it is its own commit and is named in the pull request description, with the fingerprint check of the chain run on it.\nGives up: a larger pull request, and PR 150's own review thread. If a newer Paqad appears first, it waits for the next chain pull request.\nRejected options and what they would have cost: A, fix and merge PR 150 first: a push to a branch that is the owner's, plus one more owner review and merge. C, close it and wait: a chain run by hand is only a dry run, so there would be no version for the next release (0.1.1 is taken) until Paqad releases again.\n\nRuled by the paqad chief architect, to whom the developer delegated the decisions of this change.",
+  "resolved_at": "2026-12-21T06:14:00.902Z",
+  "decision_id": "D-01MABKQGQEHDPXC3ZBTAMNQD7Y",
+  "fingerprint": "sha256:8274d7a1123b0422edc99f46d8d12018f6f102208c7e2a8938d278fbf004e326",
+  "question": "Experts disagree on fork F6",
+  "recommendation_reason": "Recommended by the agent that opened this decision.",
+  "confidence": 1,
+  "requested_by": "paqad-expert-conflict",
+  "task_session_id": "01MABJ7D9PDBRCZ313HMTZZXD8",
+  "ttl_until": "2027-01-20T06:13:25.870Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "other",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-21T06:14:00.902Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "Chief architect: RULING. F6 is option B. This pull request carries PR 150's content in commits of its own: the Paqad pin 1.136.2, version 0.1.2 on the released packages including @baori/signer, and verified-packages.json. It is made here with the repository's own chain and listing tools and compared with PR 150's file list; nothing is pushed to PR 150's branch. The owner closes PR 150. Most seats that gave a view preferred A; it is overruled because A needs a push to, and a merge of, a branch this work may not touch.\n1. High scalability: neutral, since it happens once; later chain pull requests go green by the F5 ruling.\n2. Easy maintenance: the version bump, the signer rule and the release code are proven together in one CI run. The price is about 46 mechanical files, kept in separate commits.\n3. Cost effectiveness, for us and for customers: the owner closes one pull request instead of waiting for a fix, reviewing and merging a second one. Customers get the fix sooner, because 0.1.2 is ready when this merges.\n4. Ease of use: one merge leaves main ready for the tag, and nobody can tag v0.1.2 from PR 150 alone and use the number up without the fix.\n5. Security, for us and for customers: the Paqad pin must still be seen by a person: it is its own commit and is named in the pull request description, with the fingerprint check of the chain run on it.\nGives up: a larger pull request, and PR 150's own review thread. If a newer Paqad appears first, it waits for the next chain pull request.\nRejected options and what they would have cost: A, fix and merge PR 150 first: a push to a branch that is the owner's, plus one more owner review and merge. C, close it and wait: a chain run by hand is only a dry run, so there would be no version for the next release (0.1.1 is taken) until Paqad releases again.\n\nRuled by the paqad chief architect, to whom the developer delegated the decisions of this change."
+  }
+}

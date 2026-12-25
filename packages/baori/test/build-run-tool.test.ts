@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { mkdtempSync, realpathSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { constants, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -50,4 +50,22 @@ void test('input is written to the tool stdin', async () => {
     input: 'xyz',
   })
   assert.equal(got.stdout, 'xyz')
+})
+
+for (const signal of ['SIGKILL', 'SIGTERM'] as const) {
+  void test(`AC-52: a tool ended by ${signal} gives a code that is not 0 and names the signal`, async () => {
+    const got = await runTool('node', {
+      args: ['-e', `process.stderr.write("half ");process.kill(process.pid, "${signal}")`],
+    })
+    assert.equal(got.code, 128 + constants.signals[signal])
+    assert.match(got.stderr, new RegExp(`^half node was ended by the signal ${signal}\\n$`))
+    assert.deepEqual(Object.keys(got).sort(), ['code', 'stderr', 'stdout'])
+  })
+}
+
+void test('AC-52: a real exit code passes through unchanged, with nothing added to stderr', async () => {
+  for (const code of [0, 1, 7, 137]) {
+    const got = await runTool('node', { args: ['-e', `process.exit(${String(code)})`] })
+    assert.deepEqual(got, { stdout: '', stderr: '', code })
+  }
 })

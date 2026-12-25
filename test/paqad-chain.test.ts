@@ -33,12 +33,15 @@ interface ChainArgs {
 }
 
 const chainPath = '../scripts/paqad-chain/chain.mjs'
+const signerPath = '../scripts/paqad-chain/signer.mjs'
 const notesPath = '../scripts/paqad-chain/notes.mjs'
 const listingPath = '../scripts/listing-package.mjs'
-const { PUBLISH, publishList, runChain } = (await import(chainPath)) as {
+const { PUBLISH, runChain } = (await import(chainPath)) as {
   PUBLISH: string[]
-  publishList: (list?: string[]) => string[]
   runChain: (args: ChainArgs) => Promise<Outcome>
+}
+const { refuseSignerSource } = (await import(signerPath)) as {
+  refuseSignerSource: (files: string[]) => void
 }
 const { planRelease, releaseType } = (await import(notesPath)) as {
   planRelease: (args: Record<string, string>) => { next: string }
@@ -137,10 +140,19 @@ void test('AC-17: a missing or unknown Release type fails with a sentence and pl
   assert.equal(pinnedVersion(s.pinFile), '1.135.0')
 })
 
-void test('AC-18: the publish list is explicit and never holds packages/signer', async () => {
+void test('AC-18 AC-79: the chain bumps the signer with the other packages, and any other signer file is refused', async () => {
   assert.ok(PUBLISH.includes('packages/baori'))
-  assert.ok(PUBLISH.every((dir) => !dir.startsWith('packages/signer')))
-  assert.throws(() => publishList([...PUBLISH, 'packages/signer']), /released by hand/)
+  assert.ok(PUBLISH.includes('packages/signer'))
+  assert.doesNotThrow(() => {
+    refuseSignerSource(['packages/signer/package.json', 'packages/signer-other/src/index.ts'])
+  })
+  for (const file of ['src/index.ts', 'README.md', 'tsconfig.json'])
+    assert.throws(
+      () => {
+        refuseSignerSource([`packages/signer/${file}`, 'packages/signer/package.json'])
+      },
+      new RegExp(`^Error: packages/signer/${file} cannot be changed by the chain`),
+    )
   const s = setup()
   const result = await runChain({
     version: '1.136.0',
@@ -149,8 +161,8 @@ void test('AC-18: the publish list is explicit and never holds packages/signer',
     versionFile: s.versionFile,
     baoriVersion: '1.2.3',
   })
-  assert.match(result.signer, /signer is released by hand/)
-  assert.ok(!result.publish.includes('packages/signer'))
+  assert.match(result.signer, /never changes its code/)
+  assert.ok(result.publish.includes('packages/signer'))
 })
 
 void test('AC-19: the workflow trigger, guard, pins, permissions, dry run and env-only version', () => {

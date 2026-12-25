@@ -1,5 +1,5 @@
 import { suiteVersion } from '../../connector/checks-shape.js'
-import { baoriVersion, suiteWorkflow } from './connector-workflow.js'
+import { rangesFor, suiteWorkflow } from './connector-workflow.js'
 
 /** What a scaffolded connector package is named by: its driver id and its package name. */
 export interface Scaffold {
@@ -37,6 +37,7 @@ function block({ driver }: Scaffold): Record<string, unknown> {
 }
 
 function manifest(scaffold: Scaffold): Record<string, unknown> {
+  const ranges = rangesFor(scaffold)
   return {
     name: scaffold.name,
     version: '0.1.0',
@@ -52,8 +53,8 @@ function manifest(scaffold: Scaffold): Record<string, unknown> {
     },
     files: ['index.js', 'index.d.ts', 'openapi.json', 'fake.js', 'README.md'],
     scripts: { test: 'node --test' },
-    dependencies: { '@baori/contract': scaffold.outside === true ? baoriVersion : '*' },
-    devDependencies: { baori: scaffold.outside === true ? baoriVersion : '*' },
+    dependencies: { '@baori/contract': ranges.contract },
+    devDependencies: { baori: ranges.baori },
     baori: block(scaffold),
   }
 }

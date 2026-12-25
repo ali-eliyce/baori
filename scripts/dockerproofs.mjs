@@ -7,6 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 import { proofRun } from './dockerproofs-rounds.mjs'
 import { imageBuild, proofCa } from './dockerproofs/images.mjs'
+import { postgresUrlOrStop } from './dockerproofs/postgres.mjs'
 
 // Runs every Go test tagged dockerproofs with the containers it needs: builds the runtime image (also the Lambda
 // image), the server builder image and the connector image the builder's egress proxy runs from, brings up Postgres with pgvector, the Data API in front of it, the floci AWS emulator, the image registry
@@ -18,7 +19,9 @@ import { imageBuild, proofCa } from './dockerproofs/images.mjs'
 // sets another number; the connector package runs alone after them (dockerproofs-rounds.mjs). BAORI_DOCKERPROOFS_TIMEOUT
 // sets go test's -timeout (45m by default), so a hung proof prints its stacks before a CI job limit kills the run.
 // BAORI_DOCKERPROOFS_RUN (a go test -run pattern) and BAORI_DOCKERPROOFS_PATH (a package path
-// under runtime, ./... by default) run one proof alone, verbose, with the same containers and settings. Behind a
+// under runtime, ./... by default) run one proof alone, verbose, with the same containers and settings. Where another
+// Postgres holds port 5432, BAORI_POSTGRES_PUBLISH=127.0.0.1:55432 publishes this one on that host port instead, and
+// the proofs dial it there; it must be a fixed port. Behind a
 // TLS-inspecting proxy, --ca-file <proxy-ca.pem> (or BAORI_DOCKER_EXTRA_CA, which the checks runner passes) hands that
 // CA to the build stages that reach the network, through the extra-ca build context of each Dockerfile; it is never
 // part of an image.
@@ -42,7 +45,7 @@ const PROOF_ENV = {
   BAORI_TEST_RUNTIME_IMAGE: IMAGE,
   BAORI_TEST_LAMBDA_IMAGE: IMAGE,
   BAORI_TEST_TWO_PROCESS: '1',
-  BAORI_STORE_POSTGRES_URL: 'postgres://baori:baori@127.0.0.1:5432/baori?sslmode=disable',
+  BAORI_STORE_POSTGRES_URL: postgresUrlOrStop(),
   BAORI_STORE_MAX_OPEN_CONNS: '25',
   BAORI_TEST_DATA_API_ENDPOINT: 'http://127.0.0.1:8080',
   BAORI_TEST_AWS_EMULATOR: 'http://127.0.0.1:4566',
@@ -166,9 +169,7 @@ const main = async () => {
     )
     return 1
   }
-  const stop = () => undefined
-  process.on('SIGINT', stop)
-  process.on('SIGTERM', stop)
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => undefined)
   let tested
   try {
     tested = await proofs()

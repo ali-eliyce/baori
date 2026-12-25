@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { connectionsFile, toolsFile } from '../build/config-files.js'
 import { buildGuard } from '../guard-process.js'
 import type { Io } from '../io.js'
+import { refuseUnstarted } from '../../errors/programs/programs.js'
 
 /** What the guard says of one API description or package tool: live-callable, or its refusal. */
 interface ToolLine {
@@ -39,6 +40,7 @@ export const toolsArgs = (root: string): string[] => [
  */
 export const guardTools: ToolsReader = (root, binary) => {
   const run = spawnSync(binary, toolsArgs(root), { cwd: root, encoding: 'utf8' })
+  refuseUnstarted(binary, run)
   if (run.status === 0) return JSON.parse(run.stdout) as ToolsAnswer
   const said = run.stderr.trim().split('\n')[0] ?? ''
   return { tools: [], unread: said === '' ? `it stopped with status ${String(run.status)}` : said }

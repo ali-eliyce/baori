@@ -23,6 +23,7 @@ export interface Stage {
 }
 
 export interface Step {
+  readonly id?: string
   readonly name?: string
   readonly uses?: string
   readonly run?: string
@@ -34,6 +35,7 @@ export interface Step {
 }
 
 export interface Job {
+  readonly outputs?: Readonly<Record<string, string>>
   readonly needs?: string | readonly string[]
   readonly permissions?: Readonly<Record<string, string>>
   readonly if?: string

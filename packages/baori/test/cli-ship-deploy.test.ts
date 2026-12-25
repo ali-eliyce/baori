@@ -3,7 +3,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { goDeploy } from '../src/cli/deploy/deploy-command.js'
+import { runTool } from '../src/cli/build/image/run-tool.js'
+import { goDeploy, type RunDeploy } from '../src/cli/deploy/deploy-command.js'
 import {
   customerSecret,
   deployArgs,
@@ -62,6 +63,26 @@ void test('AC-56: a failed deploy step is named with how to recover, and a rerun
       assert.ok(run > 0)
       assert.equal(done.code, 0, printed(done.io))
       assert.ok(done.io.lines.includes(`deployed ${digest} on server for production`))
+    }
+  }))
+
+void test('AC-53: a deploy program ended by a signal fails baori deploy and names the signal, not Go', () =>
+  inShop(async (shop) => {
+    await seedPolicy(shop.root)
+    const killedAfter = (stdout: string): RunDeploy => {
+      const script = `process.stdout.write(${JSON.stringify(stdout)}, () => process.kill(process.pid, 'SIGKILL'))`
+      return () => runTool('node', { args: ['-e', script] })
+    }
+    const ended: [RunDeploy, string][] = [
+      [killedAfter(''), 'at the pin check'],
+      [withPin(killedAfter('')), 'before it answered'],
+      [withPin(killedAfter(JSON.stringify({ ok: true, step: 'deploy', digest }))), 'after it did'],
+    ]
+    for (const [runDeploy, when] of ended) {
+      const { io, code } = await runIn(shop, deployArgs(), seamsOf(fresh(), { runDeploy }))
+      assert.equal(code, 1, when)
+      assert.match(printed(io), /ended by the signal SIGKILL/, when)
+      assert.doesNotMatch(printed(io), /\bGo\b/, when)
     }
   }))
 

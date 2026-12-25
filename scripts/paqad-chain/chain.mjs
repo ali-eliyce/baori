@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // The chained release: a Paqad release moves the bundled pin and plans the Baori release that includes it.
 // The network lives only in fetchRelease (the workflow runs it); tests inject their own fetcher.
+// AF-D132 is amended by the F5 ruling of 21 December 2026: the chain sets the version of packages/signer with the
+// other packages and changes nothing else there. A person still merges the pull request and approves the npm-publish
+// environment; reopen F5 if either of the two is ever removed.
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -18,25 +21,14 @@ import {
   writePinNote,
   writeVersionConstant,
 } from './pin.mjs'
+import { SIGNER_NOTE } from './signer.mjs'
 
 const root = join(import.meta.dirname, '..', '..')
 
-/** Every package the chained release publishes. packages/signer is never in it: it is released by hand. */
+/** Every package the chained release bumps. Of packages/signer it changes the version only (signer.mjs). */
 const NAMES =
-  'baori brain connector-airtable connector-calendly connector-confluence connector-email connector-github connector-gohighlevel connector-google-drive connector-google-workspace connector-hubspot connector-intercom connector-jira connector-linear connector-mailchimp connector-microsoft-365 connector-mollie connector-mysql connector-notion connector-perspective connector-postgres connector-s3 connector-sharepoint connector-shopify connector-slack connector-stripe connector-teams connector-telegram connector-twilio connector-whatsapp connector-woocommerce connector-zendesk contract create-baori knowledge-postgres mcp memory-postgres model-anthropic model-compatible model-local model-openai stream-client tokens view'
+  'baori brain connector-airtable connector-calendly connector-confluence connector-email connector-github connector-gohighlevel connector-google-drive connector-google-workspace connector-hubspot connector-intercom connector-jira connector-linear connector-mailchimp connector-microsoft-365 connector-mollie connector-mysql connector-notion connector-perspective connector-postgres connector-s3 connector-sharepoint connector-shopify connector-slack connector-stripe connector-teams connector-telegram connector-twilio connector-whatsapp connector-woocommerce connector-zendesk contract create-baori knowledge-postgres mcp memory-postgres model-anthropic model-compatible model-local model-openai signer stream-client tokens view'
 export const PUBLISH = NAMES.split(' ').map((name) => `packages/${name}`)
-
-export const SIGNER_NOTE =
-  'packages/signer is released by hand and is never part of a chained release.'
-
-/** The publish list, refusing any path under packages/signer. */
-export function publishList(list = PUBLISH) {
-  const signer = list.filter((dir) => /^packages\/signer(\/|$)/.test(dir))
-  if (signer.length > 0) {
-    throw new Error(`${signer.join(', ')} cannot be published by the chain: ${SIGNER_NOTE}`)
-  }
-  return [...list]
-}
 
 /**
  * The packages a release bumps: the publish list without the held pin-path packages while pre-launch, so the bump,
@@ -62,7 +54,7 @@ export async function runChain({
 }) {
   const pinned = readPin(pinFile)
   const decision = pinDecision(pinned.version, version)
-  const list = releaseList(publishList(publish), preLaunch)
+  const list = releaseList(publish, preLaunch)
   if (decision !== 'apply') {
     return {
       action: 'noop',

@@ -49,7 +49,7 @@ function nameOf(block) {
   return prefix === '' ? name : `${prefix}/${name}`
 }
 
-/** Every entry of an uncompressed tar: its path as tar will write it and its type flag. */
+/** Every entry of an uncompressed tar: its path as tar will write it, its type flag, its mode and its bytes. */
 export function tarEntries(bytes) {
   const entries = []
   let global = {}
@@ -67,7 +67,8 @@ export function tarEntries(bytes) {
     else if (type === 'L') next = { ...next, path: text(body, 0, body.length) }
     else {
       const path = next.path ?? global.path ?? nameOf(block)
-      entries.push({ path, type })
+      const mode = Number.parseInt(text(block, 100, 8).trim() || '0', 8)
+      entries.push({ path, type, mode, body })
       next = {}
     }
   }

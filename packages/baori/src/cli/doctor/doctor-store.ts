@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { connectionsFile, storeFile } from '../build/config-files.js'
 import { meaningOffReason } from '../../store/knowledge-meaning.js'
 import { buildGuard } from '../guard-process.js'
+import { refuseUnstarted } from '../../errors/programs/programs.js'
 
 /** The embedded store file, relative to the project root. */
 const storeFilePath = 'storage/baori.db'
@@ -110,6 +111,7 @@ export async function guardStore(root: string): Promise<StoreLine> {
   try {
     const binary = await buildGuard({ scratch })
     const run = spawnSync(binary, storeArgs(root), { cwd: root, encoding: 'utf8' })
+    refuseUnstarted(binary, run)
     if (run.status !== 0) return unreadStore(failureOf(run.stderr, run.status))
     return JSON.parse(run.stdout) as StoreLine
   } catch (error) {

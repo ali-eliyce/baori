@@ -28,17 +28,34 @@ void test('AC-16: the five packages test with node --test at the 95% floors and 
   }
 })
 
-void test('AC-20: every setup-go restores the Go cache from runtime/go.sum, and CI builds the guard before the suites', () => {
+/** The jobs that build the published programs or compare two builds: they start from no cache (issue 155, AC-26). */
+const NO_CACHE = [
+  'checks.yml runtime-binaries',
+  'checks.yml same-bytes',
+  'npm-release.yml runtime-binaries',
+]
+
+void test('AC-20: every setup-go restores the Go cache from runtime/go.sum but in the jobs that build what is published, and CI builds the guard before the suites', () => {
   const workflows = readdirSync(join(root, '.github/workflows')).filter((one) =>
     one.endsWith('.yml'),
   )
-  for (const file of workflows) {
-    const text = read(`.github/workflows/${file}`)
-    const steps = text.match(
-      /go-version-file: runtime\/go\.mod\n\s+cache-dependency-path: runtime\/go\.sum/gu,
-    )
-    assert.equal(steps?.length ?? 0, (text.match(/actions\/setup-go@/gu) ?? []).length, file)
-  }
+  const jobs = workflows.flatMap((file) =>
+    read(`.github/workflows/${file}`)
+      .split(/^(?= {2}[\w-]+:$)/mu)
+      .map((text) => ({ text, name: `${file} ${/^ {2}([\w-]+):/u.exec(text)?.[1] ?? ''}` })),
+  )
+  const setups = jobs.flatMap(({ text, name }) =>
+    text
+      .split(/actions\/setup-go@/u)
+      .slice(1)
+      .map((step) => ({ step, name })),
+  )
+  const cached = /go-version-file: runtime\/go\.mod\n\s+cache-dependency-path: runtime\/go\.sum/u
+  const others = setups.filter(({ step }) => !cached.test(step))
+  for (const { step, name } of others)
+    assert.match(step, /go-version-file: runtime\/go\.mod\n\s+cache: false\n/u, name)
+  const without = others.map(({ name }) => name)
+  assert.deepEqual(without, NO_CACHE)
   for (const name of ['framework', 'view']) {
     const runs = jobRuns(ciJob(name))
     const guard = runs.indexOf('go build -o "$RUNNER_TEMP/guard" ./cmd/guard')

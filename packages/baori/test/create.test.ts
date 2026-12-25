@@ -74,6 +74,14 @@ void test('AC-28: the written files hold the draft, the keep lines, the case lin
   try {
     await created('p', dir.root)
     const files = tree(join(dir.root, 'p'))
+    const own = JSON.parse(readFileSync(join(import.meta.dirname, '../package.json'), 'utf8')) as {
+      version: string
+    }
+    const asked = JSON.parse(files['agents/package.json'] ?? '') as {
+      dependencies: Record<string, string>
+    }
+    assert.equal(asked.dependencies.baori, own.version)
+    assert.equal(asked.dependencies['@baori/connector-shopify'], own.version)
     assert.deepEqual(JSON.parse(String(files['agents/.baori/draft.json'])), draft)
     assert.deepEqual(JSON.parse(String(files['agents/.baori/step-tests.json'])), {
       results: draft.steps.map((step) => ({ step: camelCase(step.id), passed: 0, failed: 0 })),

@@ -20,6 +20,7 @@ interface Step {
   readonly uses?: string
   readonly run?: string
   readonly if?: string
+  readonly env?: Record<string, string>
 }
 
 interface Job {
@@ -101,7 +102,7 @@ void test('AC-61: the npm release is locked down', () => {
   }
   const publish = jobOf(release, 'publish')
   assert.equal(publish.environment, 'npm-publish')
-  assert.equal(publish.needs, 'verify')
+  assert.deepEqual(publish.needs, ['verify', 'pack', 'clean-machine', 'clean-machine-macos'])
   const npm = runs(publish).find((command) => command.startsWith('npm install --global npm@'))
   const wanted = /^npm install --global npm@(\d+)\.(\d+)\.(\d+)$/.exec(npm ?? '')
   assert.ok(
@@ -150,26 +151,29 @@ void test('AC-63: two release workflows, one build', () => {
   assert.deepEqual(workflow(CONTRACT_PACK).on, {
     push: { tags: ['contract-v1.0.0-rc.*', 'contract-v*.*.*'] },
   })
-  const release = workflow(NPM_RELEASE)
-  const verified = new Set(
-    Object.entries(release.jobs)
-      .filter(([name]) => name !== 'publish')
-      .flatMap(([, job]) => runs(job)),
-  )
-  const own = (command: string): boolean =>
-    command.startsWith('npm install --global npm@') ||
-    command.startsWith('node scripts/npm-release.mjs --verified')
-  const extra = runs(jobOf(release, 'publish')).filter(
-    (command) => !own(command) && !verified.has(command),
-  )
-  assert.deepEqual(extra, [], 'the publish job runs a step the verify job did not')
+  const commands = runs(jobOf(workflow(NPM_RELEASE), 'publish'))
+  assert.deepEqual(commands, [
+    'npm install --global npm@11.21.3',
+    'node scripts/npm-release.mjs --verified --tag "$GITHUB_REF_NAME" --tarballs dist/npm-release',
+  ])
+  assert.deepEqual(jobOf(workflow(NPM_RELEASE), 'publish').steps.at(-1)?.env, {
+    BAORI_RELEASE_RECORD: '${{ needs.pack.outputs.record }}',
+  })
 })
 
 void test('AC-63: the release gate runs as parallel slices of about ten minutes, and verify waits for every one', () => {
   const release = workflow(NPM_RELEASE)
   const slices = ['workspaces', 'framework', 'view', 'tooling', 'go']
   assert.deepEqual(jobOf(release, 'verify').needs, slices)
-  assert.deepEqual(Object.keys(release.jobs).sort(), [...slices, 'verify', 'publish'].sort())
+  const after = [
+    'verify',
+    'runtime-binaries',
+    'pack',
+    'clean-machine',
+    'clean-machine-macos',
+    'publish',
+  ]
+  assert.deepEqual(Object.keys(release.jobs).sort(), [...slices, ...after].sort())
   for (const name of slices) {
     const limit = jobOf(release, name)['timeout-minutes'] ?? Infinity
     assert.ok(limit <= 20, `the ${name} slice may run ${String(limit)} minutes, over 20`)
@@ -205,13 +209,11 @@ void test('AC-57: the crypto nightly runs the swap drill and the end-date check 
 })
 
 interface DryRun {
-  dryRun: (options: { root: string; io: { dryRun: (dir: string) => void } }) => {
-    packed: string[]
-  }
+  dryRun: (options: { root: string }) => { packed: string[] }
 }
 
 // @obligation AC-64
-void test('AC-64 AC-10: packaging is dry-run on every build and never packs a held pin-path package before launch', async () => {
+void test('AC-64: packaging is dry-run on every build, for every public package and the held ones too, at one version', async () => {
   const ci = workflow(CI)
   assert.deepEqual(Object.keys(ci.on).sort(), ['pull_request', 'push'])
   assert.deepEqual(
@@ -227,26 +229,30 @@ void test('AC-64 AC-10: packaging is dry-run on every build and never packs a he
   )
   const dry = commands.indexOf('node scripts/npm-release.mjs --dry-run')
   assert.ok(dry > commands.indexOf('npm run build'), 'the dry run does not follow the build')
-  const io = readFileSync(join(root, 'scripts/npm-release/io.mjs'), 'utf8')
-  assert.match(io, /\['publish', '--dry-run', '--ignore-scripts', '--access', 'public'\]/)
+  for (const file of ['scripts/npm-release.mjs', 'scripts/npm-release/publish.mjs']) {
+    assert.doesNotMatch(
+      readFileSync(join(root, file), 'utf8'),
+      /'publish', '--dry-run'/,
+      `${file} asks the registry in the dry run, which refuses a version already on npm`,
+    )
+  }
   const { dryRun } = (await import(
     pathToFileURL(join(root, 'scripts/npm-release.mjs')).href
   )) as DryRun
-  const packed: string[] = []
-  const result = dryRun({ root, io: { dryRun: (dir) => packed.push(dir) } })
+  const { packed } = dryRun({ root })
   const { readPackages } = (await import(
     pathToFileURL(join(root, 'scripts/npm-release/order.mjs')).href
-  )) as { readPackages: (at: string) => { dir: string; manifest: { private?: boolean } }[] }
-  const { isHeld, preLaunchOf } = (await import(
-    pathToFileURL(join(root, 'scripts/contract-pack/tag.mjs')).href
   )) as {
-    isHeld: (dir: string, preLaunch: boolean) => boolean
-    preLaunchOf: (at: string) => boolean
+    readPackages: (at: string) => {
+      dir: string
+      manifest: { name: string; private?: boolean }
+    }[]
   }
-  const preLaunch = preLaunchOf(root)
-  const publicDirs = readPackages(root)
-    .filter((one) => one.manifest.private !== true && !isHeld(one.dir, preLaunch))
-    .map((one) => one.dir)
-  assert.deepEqual([...packed].sort(), [...publicDirs].sort())
-  assert.equal(result.packed.length, publicDirs.length)
+  const { version } = JSON.parse(
+    readFileSync(join(root, 'packages/baori/package.json'), 'utf8'),
+  ) as { version: string }
+  const wanted = readPackages(root)
+    .filter((one) => one.manifest.private !== true)
+    .map((one) => `${one.manifest.name}@${version}`)
+  assert.deepEqual([...packed].sort(), [...wanted].sort())
 })

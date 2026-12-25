@@ -1,0 +1,59 @@
+{
+  "id": "D-01MABM5ANVYM9KF0SSB6YDVD32",
+  "category": "spec.contradiction",
+  "title": "The owner's set-up script and the rule that only the release workflow publishes to npm",
+  "context": "The chief ruled that the owner runs one script of ours that publishes an empty placeholder for seven new npm names from the owner's machine with a one-time code. The written rule RL-720d (docs/instructions/rules/baori/contract.md) says the only publisher is npm-release.yml, with provenance, and that no other script runs npm publish. Its check script allows any file under scripts/npm-release/, so CI would not object, but the wording and the ruling disagree. Invariant 1 of the draft specification depends on the answer: today it reads that every version holding code comes from the publish job, and that the only other publish is the owner's one-time empty placeholder for a name that does not exist yet. The first publish of a new name cannot use a trusted publisher, because npm needs the package to exist first; the earlier names were started by hand the same way on 8 December.",
+  "options": [
+    {
+      "option_key": "name-exception",
+      "label": "Keep the script under scripts/npm-release/, refuse to run in CI, and add this one exception to the wording of RL-720d and to the decisions record",
+      "one_line_preview": "Keep the script under scripts/npm-release/, refuse to run in CI, and add this one exception to the wording of RL-720d and to the decisions record",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "owner-pastes",
+      "label": "Leave RL-720d as it is: the script builds the empty packages and prints the exact publish and trust commands, and the owner runs them",
+      "one_line_preview": "Leave RL-720d as it is: the script builds the empty packages and prints the exact publish and trust commands, and the owner runs them",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    },
+    {
+      "option_key": "record-only",
+      "label": "Keep the script under scripts/npm-release/ and leave RL-720d as it is, with the exception written only in the decisions record",
+      "one_line_preview": "Keep the script under scripts/npm-release/ and leave RL-720d as it is, with the exception written only in the decisions record",
+      "trade_off": "Not stated when the decision was opened.",
+      "evidence": {}
+    }
+  ],
+  "recommendation": null,
+  "created_at": "2026-12-21T06:20:58.428Z",
+  "status": "resolved",
+  "change": "01MABJ7D9PDBRCZ313HMTZZXD8",
+  "earlier_check": {
+    "status": "done",
+    "listed_by": "titles",
+    "older_omitted": 65,
+    "none_reason": "No earlier question asks who may publish a placeholder npm package. The two RL-cdbf questions are about another rule, on public keys in test kits."
+  },
+  "chosen": "name-exception",
+  "rationale": "RULING. The set-up script lives under scripts/npm-release/, runs only on the owner's machine, and RL-720d names it as its one exception, in the rule itself and in the decisions record.\n\nFacts checked on 21 December 2026. There is no way to set a trusted publisher on a name that does not exist: the help of npm trust (npm 12.2.3) says \"Package must exist\", and that it needs npm 11.15.0 or later and two-factor sign-in. npm stage publish does not avoid it: staging a new name makes npm put its own public 0.0.0-stage stub there, which is what baori shows from 8 December, and it still needs the owner's approval steps. All seven names answer 404 today.\n\nConditions. (1) The script publishes only a package it generates itself: package.json and README, no code, scripts, bin or dependencies, version 0.0.1, for a fixed list of the seven names. (2) It never publishes to a name that exists. Publishing and trust are checked separately, so a rerun still sets a missing publisher on a name that already has its placeholder. (3) It does a dry run unless told otherwise, refuses in CI, is called by no workflow and no package.json script, and reads or stores no npm token or code; npm itself asks the owner for the two-factor confirmation. (4) It uses the exact npm 11.21.3 that the release workflow uses, because the npm 11.6.1 on this Mac has no trust command. (5) It grants --allow-publish only, for baori-ai/baori, npm-release.yml and npm-publish.\n\n1. High scalability: the exception is a fixed list used once. A later new name is one line in the list and one run; every real release still goes through the workflow with no owner publish.\n2. Easy maintenance: the rule, its check and the code say the same thing, so a later reader does not find a script that breaks a written rule. The check already allows this folder, so its logic does not change.\n3. Cost effectiveness, for us and for customers: npm charges nothing, the owner spends minutes, and customers pay nothing.\n4. Ease of use: the owner signs in to npm, runs one command and confirms on npm's page. Nothing is typed by hand and a failed run is simply repeated.\n5. Security, for us: publisher values come from reviewed code, no token is stored, and the script cannot publish code or run in CI. Security, for customers: a placeholder holds nothing that runs, and every version with code still carries provenance from the workflow.\n\nGives up: the simple sentence that only the workflow ever publishes, and provenance on seven empty versions. The check exempts the whole folder, so the limits on the script are held by its own tests and by review, not by the rule check. Until the real release, baori 0.1.1 (whose ranges are \"*\") installs an empty contract, view and tokens, so the release follows straight after.\n\nRejected options and what they would have cost. owner-pastes: the same publishes from the same machine, but as up to fourteen commands pasted by hand; a wrong file or environment name would only show as a refused release, and a half-finished paste has no safe rerun. It keeps the words of the rule while breaking its meaning, since the owner would still publish outside the workflow. record-only: the same script at no extra work, but the rule that agents and reviewers load would stay untrue, and the exception would sit where nobody checking the rule looks; a second exception could then slip in the same way.\n\nThis corrects one detail of the earlier owner-steps ruling: \"one npm one-time code\" is not certain. npm offers to skip further confirmations for five minutes for trust commands; whether that also covers the seven publishes is not proven, so the steps must say npm may ask more than once.\n\nRuled by the paqad chief architect, to whom the developer delegated the decisions of this change.",
+  "resolved_at": "2026-12-21T06:23:24.129Z",
+  "decision_id": "D-01MABM5ANVYM9KF0SSB6YDVD32",
+  "fingerprint": "sha256:848d5c48a25787d315c11d70a5487de00c71241d2492ecf2088cdcbebc011414",
+  "question": "The owner's set-up script and the rule that only the release workflow publishes to npm",
+  "confidence": 1,
+  "requested_by": "paqad-decision-cli",
+  "task_session_id": "01MABJ7D9PDBRCZ313HMTZZXD8",
+  "ttl_until": "2026-12-28T06:20:58.428Z",
+  "invalidation_watch": [],
+  "human_response": {
+    "chosen_option_key": "name-exception",
+    "intent": "explicit",
+    "explanation_rounds_used": 0,
+    "responded_at": "2026-12-21T06:23:24.129Z",
+    "responded_by": "human",
+    "carry_over_scope": "task",
+    "note": "RULING. The set-up script lives under scripts/npm-release/, runs only on the owner's machine, and RL-720d names it as its one exception, in the rule itself and in the decisions record.\n\nFacts checked on 21 December 2026. There is no way to set a trusted publisher on a name that does not exist: the help of npm trust (npm 12.2.3) says \"Package must exist\", and that it needs npm 11.15.0 or later and two-factor sign-in. npm stage publish does not avoid it: staging a new name makes npm put its own public 0.0.0-stage stub there, which is what baori shows from 8 December, and it still needs the owner's approval steps. All seven names answer 404 today.\n\nConditions. (1) The script publishes only a package it generates itself: package.json and README, no code, scripts, bin or dependencies, version 0.0.1, for a fixed list of the seven names. (2) It never publishes to a name that exists. Publishing and trust are checked separately, so a rerun still sets a missing publisher on a name that already has its placeholder. (3) It does a dry run unless told otherwise, refuses in CI, is called by no workflow and no package.json script, and reads or stores no npm token or code; npm itself asks the owner for the two-factor confirmation. (4) It uses the exact npm 11.21.3 that the release workflow uses, because the npm 11.6.1 on this Mac has no trust command. (5) It grants --allow-publish only, for baori-ai/baori, npm-release.yml and npm-publish.\n\n1. High scalability: the exception is a fixed list used once. A later new name is one line in the list and one run; every real release still goes through the workflow with no owner publish.\n2. Easy maintenance: the rule, its check and the code say the same thing, so a later reader does not find a script that breaks a written rule. The check already allows this folder, so its logic does not change.\n3. Cost effectiveness, for us and for customers: npm charges nothing, the owner spends minutes, and customers pay nothing.\n4. Ease of use: the owner signs in to npm, runs one command and confirms on npm's page. Nothing is typed by hand and a failed run is simply repeated.\n5. Security, for us: publisher values come from reviewed code, no token is stored, and the script cannot publish code or run in CI. Security, for customers: a placeholder holds nothing that runs, and every version with code still carries provenance from the workflow.\n\nGives up: the simple sentence that only the workflow ever publishes, and provenance on seven empty versions. The check exempts the whole folder, so the limits on the script are held by its own tests and by review, not by the rule check. Until the real release, baori 0.1.1 (whose ranges are \"*\") installs an empty contract, view and tokens, so the release follows straight after.\n\nRejected options and what they would have cost. owner-pastes: the same publishes from the same machine, but as up to fourteen commands pasted by hand; a wrong file or environment name would only show as a refused release, and a half-finished paste has no safe rerun. It keeps the words of the rule while breaking its meaning, since the owner would still publish outside the workflow. record-only: the same script at no extra work, but the rule that agents and reviewers load would stay untrue, and the exception would sit where nobody checking the rule looks; a second exception could then slip in the same way.\n\nThis corrects one detail of the earlier owner-steps ruling: \"one npm one-time code\" is not certain. npm offers to skip further confirmations for five minutes for trust commands; whether that also covers the seven publishes is not proven, so the steps must say npm may ask more than once.\n\nRuled by the paqad chief architect, to whom the developer delegated the decisions of this change."
+  }
+}

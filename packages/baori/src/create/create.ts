@@ -33,10 +33,15 @@ function refuseExisting(target: string): void {
   throw agentsExists(target)
 }
 
+/** Whether a folder holds a Baori project, at its root or under agents/. */
+export const isBaoriProject = (target: string): boolean =>
+  existsSync(join(target, 'baori.config.ts')) ||
+  existsSync(join(target, APP_FOLDER, 'baori.config.ts'))
+
 /** Adds only a missing bundle file to a project an earlier baori create made; says so when it already has one; undefined when the folder is not a Baori project. */
 export function addBundleToEarlierProject(target: string): Created | undefined {
+  if (!isBaoriProject(target)) return undefined
   const atRoot = existsSync(join(target, 'baori.config.ts'))
-  if (!atRoot && !existsSync(join(target, APP_FOLDER, 'baori.config.ts'))) return undefined
   const bundle = bundleFile()
   const app = atRoot ? target : join(target, APP_FOLDER)
   if (existsSync(join(target, bundle.path)))

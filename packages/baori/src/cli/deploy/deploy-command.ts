@@ -73,7 +73,7 @@ function refuseBeforeSetUp(flags: DeployFlags, io: Io, seams: DeploySeams): void
 
 /**
  * baori deploy: the terminal adapter of baori/deploy. It reads the flags, refuses a missing target, target flag or
- * address in the same order and words as before, injects today's go run runner, and prints through the terminal.
+ * address in the same order and words as before, injects the CLI's own runner, and prints through the terminal.
  * The set-up itself (the pin check, the install with the customer's own credentials, the first trust policy and a
  * rerun that resumes it) is setUpServer, the same function a library caller gets. --estimate prints the cost
  * estimate. A kept agent image goes back with baori rollback --target (AF-D122, AF-D164). No secret is printed.

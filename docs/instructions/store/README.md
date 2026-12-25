@@ -28,7 +28,7 @@ The guard keeps runs, their steps and events, approvals, write operations, idemp
 
 ## Git
 
-`storage/` must be in `.gitignore`. `baori build` adds the line, and the guard refuses to start on the embedded file when the project's `.gitignore` does not list it.
+`storage/` must be in `.gitignore`. `baori build` adds the line, also when a `.gitignore` higher up already ignores the folder, and the guard refuses to start on the embedded file when the project's `.gitignore` does not list it.
 
 ## Schema versions
 

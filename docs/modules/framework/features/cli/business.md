@@ -11,7 +11,7 @@ Dev runs on this machine only, on fakes only. Nothing offers live mode or a remo
 ## Limits
 
 - Mac and Linux only. The stop behaviour is not promised on Windows.
-- Dev needs a clone of this repository and Go, as it builds the guard from `runtime/`. In a project outside the repository, `baori dev` stops with `runtime-missing`.
+- An installed project needs no Go and no clone: the guard and the deploy program come with `npm install`, for macOS and Linux on arm64 and x64. Another platform is refused with `guard-no-platform`; on Windows use WSL. Only in a clone of this repository does dev build the guard, with Go. Before each start the program is checked against the sha256 that `baori` carries. That finds a changed, cut or mixed-version file. It does not protect against a taken-over npm account or CI.
 - A project outside the repository needs a real install of Baori, with real folders in `node_modules`. With a symlinked install, as `npm link` makes, `baori build` and `baori dev` stop with `evaluator-stopped`, naming `ERR_ACCESS_DENIED`: [TD-01M6JZ2QWXSY9VHVR9J8H7ANW6](../../../../instructions/tech-debt/TD-01M6JZ2QWXSY9VHVR9J8H7ANW6.md).
 - `kill -9` (SIGKILL) on `baori dev` runs no exit hook, so the guard is left running. Stop it by its process id.
 - A SIGHUP sent to the `npm run dev` process alone does not stop anything: dev, the guard and the sealed child keep running, as npm does not pass it on. Closing the terminal signals the whole group, and Ctrl+C works.

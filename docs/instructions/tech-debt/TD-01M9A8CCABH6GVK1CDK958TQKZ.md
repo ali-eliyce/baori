@@ -3,7 +3,7 @@ id: "TD-01M9A8CCABH6GVK1CDK958TQKZ"
 title: "npm-release holds the hand-released signer (0.1.0) to every chain v-tag, so a chain release tag is refused"
 kind: "bug"
 severity: "medium"
-status: "open"
+status: "closed"
 files:
   - "packages/signer/package.json"
   - "scripts/npm-release.mjs"
@@ -16,7 +16,7 @@ session: "b7510934-bbe0-4ff0-b419-7afc80abd949"
 created_at: "2026-12-08T07:20:10.271Z"
 reopened_at: null
 issue: null
-closed_reason: null
+closed_reason: "Closed by change 01MABJ7D9PDBRCZ313HMTZZXD8: the chain sets the version of @baori/signer with the other packages, so a chain tag matches every released package. Proven by test/contract-release-held.test.ts (AC-10, AC-79, AC-82) and test/paqad-chain-signer.test.ts (AC-79 to AC-81)."
 ---
 
 ## What

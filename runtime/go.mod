@@ -2,6 +2,8 @@ module github.com/baori-ai/baori/runtime
 
 go 1.27.0
 
+toolchain go1.27.4
+
 require (
 	github.com/go-sql-driver/mysql v1.10.1
 	github.com/jackc/pgx/v5 v5.13.0

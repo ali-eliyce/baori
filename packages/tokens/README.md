@@ -33,12 +33,14 @@ const dark = themePin('dark') // sheet, the data-theme attribute and value, and 
 
 ## Getting it
 
-The package is not on the public npm registry. It ships as a versioned tarball beside `@baori/contract` and
-`@baori/view` on the git tag `contract-v<version>`, pinned by version and sha256 in `pins.json`
-(`npm run contract:pack`). Install the tarball of the pinned version:
+Each Baori release from 0.1.2 on publishes the package to npm, at the version of that release:
 
 ```sh
-npm install ./baori-tokens-0.2.0.tgz
+npm install @baori/tokens
 ```
+
+It also ships as a versioned tarball beside `@baori/contract` and `@baori/view` on the git tag `contract-v<version>`,
+pinned by version and sha256 in `pins.json` (`npm run contract:pack`). A system that pins the contract installs that
+tarball.
 
 The brand values are recorded in [the brand page](../../docs/brand/baori.md).

@@ -16,6 +16,8 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 
+import { fakePrograms, here, realPrograms } from './release-kit/installed-runtime.js'
+
 const repo = fileURLToPath(new URL('..', import.meta.url))
 const five = [
   'acme-shop',
@@ -37,48 +39,44 @@ const project = join(work, 'project')
 const tarballs: string[] = []
 let baoriTarball = ''
 
-/** Workspace packages a created project needs: baori and, through the examples, their connectors and models. */
-function closure(roots: readonly string[]): string[] {
-  const folders = new Map<string, string>()
-  for (const folder of readdirSync(join(repo, 'packages'))) {
-    const file = join(repo, 'packages', folder, 'package.json')
-    if (existsSync(file))
-      folders.set((JSON.parse(readFileSync(file, 'utf8')) as { name: string }).name, folder)
-  }
-  const seen = new Set<string>()
-  const visit = (name: string): void => {
-    const folder = folders.get(name)
-    if (folder === undefined || seen.has(name)) return
-    seen.add(name)
-    const pkg = JSON.parse(
-      readFileSync(join(repo, 'packages', folder, 'package.json'), 'utf8'),
-    ) as {
-      dependencies?: Record<string, string>
-    }
-    for (const dependency of Object.keys(pkg.dependencies ?? {})) visit(dependency)
-  }
-  roots.forEach(visit)
-  return [...seen].map((name) => folders.get(name) ?? '')
+interface Release {
+  readonly packages: readonly { readonly name: string; readonly file: string }[]
 }
 
 /**
- * The tarball npm packs for one workspace. A prepack script prints before the JSON, and npm gives an array, or an
- * object by name with --workspace.
+ * Packs the release as its pack job does, with the real programs of this machine. The other three platforms get a
+ * stand-in, which npm never installs here.
  */
-function packOf(folder: string): string {
-  const out = execFileSync(
-    'npm',
-    ['pack', '--json', '--pack-destination', work, '--workspace', `packages/${folder}`],
-    {
-      cwd: repo,
-      encoding: 'utf8',
-      env: { ...process.env, NODE_OPTIONS: '' },
-    },
-  )
-  const json = out.slice(out.search(/^[[{]/mu))
-  const parsed = JSON.parse(json) as { filename: string }[] | Record<string, { filename: string }>
-  const [packed] = Array.isArray(parsed) ? parsed : Object.values(parsed)
-  return join(work, packed?.filename ?? '')
+function packRelease(): Map<string, string> {
+  const binaries = join(work, 'binaries')
+  for (const platform of ['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64'])
+    cpSync(platform === here ? realPrograms() : fakePrograms().folder, join(binaries, platform), {
+      recursive: true,
+    })
+  const out = join(work, 'release')
+  const script = join(repo, 'scripts/npm-release.mjs')
+  execFileSync(process.execPath, [script, '--pack', '--binaries', binaries, '--out', out], {
+    cwd: repo,
+    stdio: 'pipe',
+    env: { ...process.env, NODE_OPTIONS: '' },
+  })
+  const { packages } = JSON.parse(readFileSync(join(out, 'release.json'), 'utf8')) as Release
+  return new Map(packages.map(({ name, file }) => [name, join(out, file)]))
+}
+
+/** The released packages a created project needs: baori with its runtime package and, through the examples, theirs. */
+function closure(released: Map<string, string>, roots: readonly string[]): string[] {
+  const seen = new Set<string>()
+  const visit = (name: string): void => {
+    const file = released.get(name)
+    if (file === undefined || seen.has(name)) return
+    seen.add(name)
+    const text = execFileSync('tar', ['-xzOf', file, 'package/package.json'], { encoding: 'utf8' })
+    const { dependencies } = JSON.parse(text) as { dependencies?: Record<string, string> }
+    Object.keys(dependencies ?? {}).forEach(visit)
+  }
+  roots.forEach(visit)
+  return [...seen].map((name) => released.get(name) ?? '')
 }
 
 /** Every dependency the five examples name, in either kind, by name with its range. */
@@ -106,12 +104,9 @@ const registryDependencies = (): string[] =>
 before(() => {
   mkdirSync(unpacked)
   const named = [...exampleDependencies().keys()].filter((name) => name.startsWith('@baori/'))
-  const dependencies = new Set<string>(['baori', ...named])
-  for (const folder of closure([...dependencies])) {
-    const tarball = packOf(folder)
-    tarballs.push(tarball)
-    if (folder === 'baori') baoriTarball = tarball
-  }
+  const released = packRelease()
+  tarballs.push(...closure(released, ['baori', `@baori/runtime-${here}`, ...named]))
+  baoriTarball = released.get('baori') ?? ''
   execFileSync('tar', ['-xzf', baoriTarball, '-C', unpacked])
 })
 
@@ -155,9 +150,8 @@ const bare = (): NodeJS.ProcessEnv =>
 const cli = (): string => join(project, 'node_modules', 'baori', 'bin', 'baori.js')
 
 /**
- * A clean project with the tarballs installed, no workspace links, and the guard's source where dev finds it. Dev
- * builds the guard from that copy; a cold Go build cache would put minutes of compiling inside the clock, so the build
- * is warmed here, with the install, as test/living-view-acceptance.test.ts does.
+ * A clean project with the release's tarballs installed: no workspace links, no runtime folder and no Go. Dev starts
+ * the ready guard of the runtime package.
  */
 function install(): void {
   mkdirSync(project)
@@ -174,11 +168,6 @@ function install(): void {
       stdio: 'pipe',
     },
   )
-  cpSync(join(repo, 'runtime'), join(project, 'runtime'), {
-    recursive: true,
-    filter: (path) => !/(?:\/bin|coverage\.out|\.log)$/u.test(path),
-  })
-  execFileSync('go', ['build', '-o', '/dev/null', './cmd/guard'], { cwd: join(project, 'runtime') })
 }
 
 /** What dev has printed, a promise of it serving, and how to stop it. */
@@ -340,7 +329,7 @@ async function play(app: string): Promise<void> {
 }
 
 // @obligation AC-34
-void test('each example goes from create to a playing run under a minute with no key', async () => {
+void test('AC-54 AC-86: each example, in a git repository, goes from create to a playing run under a minute with no key', async () => {
   install()
   for (const name of five) {
     const started = performance.now()
@@ -348,7 +337,10 @@ void test('each example goes from create to a playing run under a minute with no
       cwd: project,
       env: bare(),
     })
-    await play(join(project, name, 'agents'))
+    execFileSync('git', ['init', '--quiet'], { cwd: join(project, name) })
+    const app = join(project, name, 'agents')
+    await play(app)
+    assert.equal(readFileSync(join(app, '.gitignore'), 'utf8').match(/^storage\/$/gmu)?.length, 1)
     const took = performance.now() - started
     assert.ok(took < limitMs, `${name} took ${String(Math.round(took))} ms`)
   }
