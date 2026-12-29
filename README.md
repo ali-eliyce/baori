@@ -8,7 +8,7 @@ A baori is a stepwell: steps that lead people down to something powerful and ess
 
 ## Status
 
-Baori 0.1.1 is on npm. It was the first release, and its public install does not work. Baori 0.1.2, the next release, is the first with a public install that works. `npm view baori version` prints the version npm has now. The contract stays at 1.0.0-rc.4 until it is frozen. [The changelog](CHANGELOG.md) says what each release holds.
+Baori 0.1.1 is on npm. It was the first release, and its public install does not work. Baori 0.1.2, the next release, is the first with a public install that works. `npm view baori version` prints the version npm has now. The contract's release tag stays `contract-v1.0.0-rc.4` until it is frozen, and its npm package, `@baori/contract`, carries the version of each Baori release. [The changelog](CHANGELOG.md) says what each release holds.
 
 ## Install
 
