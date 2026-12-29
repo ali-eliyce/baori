@@ -299,6 +299,13 @@ void test('AC-14: the release notes come from a workflow of their own, after npm
     /if gh release view "\$TAG" [^\n]*; then\n[^\n]*exists already[^\n]*\n\s*exit 0/,
   )
   assert.match(script, /^gh release create "\$TAG" --verify-tag --generate-notes\b/m)
+  assert.match(
+    script,
+    /^prev=\$\(gh api "repos\/\$GH_REPO\/git\/matching-refs\/tags\/v" [^\n]*grep -E "\$form"[^\n]*\| sort -V \|/m,
+    'the notes do not look for the v<version> tag before this one',
+  )
+  assert.match(script, /start=\(--notes-start-tag "\$prev"\)/, 'the notes have no start tag')
+  assert.match(script, /^gh release create [^\n]*--generate-notes "\$\{start\[@\]\}"/m)
   assert.doesNotMatch(script, /secrets\.|NPM|npm /, 'the notes job touches npm or a stored secret')
 })
 

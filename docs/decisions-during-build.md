@@ -4125,7 +4125,7 @@ Status: accepted. The developer handed the decisions to the paqad chief architec
   - _Ease of use:_ a reporter uses one form with a GitHub account, and the owner's part is one click.
   - _Security, us and customers:_ reports stay private, and GitHub keeps them with the advisory and the fix. No invented or personal address can be spoofed or leak.
   - _Rejected:_ an email address (none was given, and it would need staffing), and an address added later beside the form.
-- **F2, release notes: both a changelog and generated notes.** `CHANGELOG.md` holds 0.1.1 and 0.1.2 by hand and points to the releases page. A new `release-notes.yml` runs after a good `npm-release`, or by hand with a tag, and runs `gh release create <tag> --verify-tag --generate-notes`. It skips a release that exists. `npm-release.yml` does not change.
+- **F2, release notes: both a changelog and generated notes.** `CHANGELOG.md` holds 0.1.1 and 0.1.2 by hand and points to the releases page. A new `release-notes.yml` runs after a good `npm-release`, or by hand with a tag, and runs `gh release create <tag> --verify-tag --generate-notes`, with `--notes-start-tag` set to the `v<version>` tag before it, so a `contract-v` release never starts the notes. It skips a release that exists. `npm-release.yml` does not change.
   - _Scalability:_ every later release gets its notes with no human step.
   - _Maintenance:_ one small workflow, no new dependency, and no file to edit at each release.
   - _Cost, us and customers:_ free Actions minutes.
