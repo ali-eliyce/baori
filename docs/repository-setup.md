@@ -23,7 +23,7 @@ Settings and tooling to put in place as CI, GitHub and releases are set up. Thes
 
 - [ ] At most 400 changed lines and 15 files, generated files and lockfiles excluded; larger work is split or stacked.
 - [x] PR template: What, Why, How verified, Risk and rollback. `.github/pull_request_template.md`.
-- [ ] A changeset on every user-facing change; `minor` or `major` for a public API change, and one with every contract change.
+- [ ] Every user-facing change is described in its pull request, so the generated release notes name it; a public API change or a contract change says so in its title. `CHANGELOG.md` holds only the first releases by hand.
 - [ ] One code-owner approval, conversations resolved, stale approvals dismissed, the author never merges, merges through the merge queue.
 - [ ] Squash merge only, with the Conventional Commit title; linear history.
 
