@@ -59,7 +59,7 @@ Contributors never publish. All packages move at one version.
 1. The owner pushes a `v<version>` tag, such as `v0.1.2`, on a commit of `main`.
 2. `.github/workflows/npm-release.yml` checks that commit, packs the tarballs, and walks them on clean Linux and macOS machines. It then publishes from the `npm-publish` environment with npm trusted publishing: OIDC, with no token.
 3. `.github/workflows/after-release.yml` then installs the release from npm and checks its provenance.
-4. `.github/workflows/release-notes.yml` writes the GitHub release notes from the merged pull requests.
+4. `.github/workflows/release-notes.yml` writes the GitHub release notes from the pull requests merged since the previous `v<version>` tag, so `contract-v*` releases never set the range.
 
 [`CHANGELOG.md`](CHANGELOG.md) holds the first releases by hand. Later versions are on [the releases page](https://github.com/baori-ai/baori/releases).
 
