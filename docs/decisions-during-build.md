@@ -4113,3 +4113,59 @@ Status: accepted. The developer handed the decisions to the paqad chief architec
 ## 2026-12-21: the readmes of the three contract packages name npm (change 01MABJ7D9PDBRCZ313HMTZZXD8)
 
 Status: accepted. This adds to the rc.4 comparison in the entry before it, which ran before this edit. The `README.md` of `@baori/contract`, `@baori/view` and `@baori/tokens` now says that Baori releases from 0.1.2 on publish the package to npm; the old text of the view and the tokens said they were not there. A package ships its readme, so that one file differs on purpose from `contract-v1.0.0-rc.4` in each of the three tarballs. No schema, code or asset changes. The released rc.4 files are not touched, so Egret's pins stay valid.
+
+## 2026-12-29: the repository's front door, issue 155 part B (change 01MB0K8FFQTVRRAK8NK5X45V0H)
+
+Status: accepted. The developer handed the decisions to the paqad chief architect, who ruled on every fork against the owner's criteria. The packets are D-01MB0KYYT6Z7KDXKDCXZG76R7C (F1, `SECURITY.md`) and D-01MB0KYYTM5KRPM853D2HF0812 (`CODEOWNERS`); the other rulings are in the change's expert synthesis.
+
+- **F1, the private reporting route: GitHub private vulnerability reporting only.** `SECURITY.md` links the repository's "Report a vulnerability" form, promises an acknowledgement within 72 hours, and publishes no email address until the owner names one.
+  - _Scalability:_ the form serves any number of reporters and maintainers, with no inbox to staff.
+  - _Maintenance:_ no mailbox to host or rotate; one setting.
+  - _Cost, us and customers:_ free for us and for reporters.
+  - _Ease of use:_ a reporter uses one form with a GitHub account, and the owner's part is one click.
+  - _Security, us and customers:_ reports stay private, and GitHub keeps them with the advisory and the fix. No invented or personal address can be spoofed or leak.
+  - _Rejected:_ an email address (none was given, and it would need staffing), and an address added later beside the form.
+- **F2, release notes: both a changelog and generated notes.** `CHANGELOG.md` holds 0.1.1 and 0.1.2 by hand and points to the releases page. A new `release-notes.yml` runs after a good `npm-release`, or by hand with a tag, and runs `gh release create <tag> --verify-tag --generate-notes`. It skips a release that exists. `npm-release.yml` does not change.
+  - _Scalability:_ every later release gets its notes with no human step.
+  - _Maintenance:_ one small workflow, no new dependency, and no file to edit at each release.
+  - _Cost, us and customers:_ free Actions minutes.
+  - _Ease of use:_ upgraders find the notes on the release page, and the early history in the repository.
+  - _Security, us and customers:_ the job holds `contents: write` only, with the job's own token, no checkout and no action. The publish identity (`id-token: write`) never sits beside a write grant, and a failure here never changes npm.
+  - _Rejected:_ changesets (new tooling the repository does not have), a notes job inside `npm-release.yml` (a write grant beside the publish), and a changelog alone (a hand step at every release).
+- **F3, how `CONTRIBUTING.md` states DCO: asked, not enforced.** It asks for `git commit -s`, links the DCO text, gives the fix (`git commit --amend -s` or `git rebase --signoff main`), and says that no check enforces it yet. The free DCO app is an optional owner step.
+  - _Scalability:_ the same line holds for any number of contributors.
+  - _Maintenance:_ nothing new to run or keep.
+  - _Cost, us and customers:_ free.
+  - _Ease of use:_ one flag for a contributor, and one command to fix a missed sign-off.
+  - _Security, us and customers:_ clear legal origin for every change, and no file claims a check that does not exist.
+  - _Rejected:_ a DCO check in CI now (out of scope), and leaving DCO out.
+- **`CODEOWNERS`: a catch-all, then the maintainers' paths.** `* @HLasani` comes first, then `/packages/contract/`, `/runtime/`, `/.github/` and `/SECURITY.md`. A comment says that a later maintainer or team goes on every line.
+  - _Scalability:_ a team handle replaces the user on one line each.
+  - _Maintenance:_ a short file, checked by a test, so a broken rule shows in CI and not after merge.
+  - _Cost, us and customers:_ free.
+  - _Ease of use:_ a reviewer is requested automatically.
+  - _Security, us and customers:_ a pull request cannot change the workflows, the review rules or the security policy without a maintainer. `@HLasani` is the only account seen with write access; the owner confirms it and requires code-owner review on `main`.
+  - _Rejected:_ only the contract and the runtime, which left `.github/` to the catch-all.
+- **The examples in the readme: the five that ship.** They are the names in `packages/baori/scripts/ship-examples.mjs`, each with its readme and `npm create baori my-app -- --example <name>`. `pilot-brain` is not shipped and not listed.
+  - _Scalability:_ a test fails when a new shipped example is not listed.
+  - _Maintenance:_ one list is the source.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ each command makes a working app.
+  - _Security, us and customers:_ every example plays on fakes, with no key.
+- **The install wording before 0.1.2 is out: show it now.** The readme shows `npm create baori`, says it works from 0.1.2 on with `npm view baori version` as the live answer, and keeps "Try it from a clone".
+  - _Scalability and maintenance:_ no edit is needed at release time.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ no visitor is stranded before or after the release.
+  - _Security, us and customers:_ the install named is the one with provenance.
+- **The tracing link: the guide that exists.** The readme links `docs/instructions/telemetry/README.md`, "Traces in Langfuse or Grafana". No new page is written.
+  - _Maintenance:_ one guide, not two.
+  - _Cost, us and customers:_ none.
+  - _Ease of use:_ five minutes to a first trace.
+  - _Scalability and security:_ unchanged.
+- **Questions before the Discussions are set up: both routes.** The issue chooser keeps blank issues and links the Discussions; `CONTRIBUTING.md` says to ask there or, until they are set up, in an issue.
+  - _Scalability:_ the Discussions take the questions as they grow.
+  - _Maintenance:_ no edit is needed when the owner sets them up.
+  - _Cost, us and customers:_ free.
+  - _Ease of use:_ a question never dead-ends.
+  - _Security, us and customers:_ the chooser sends a vulnerability to private reporting first.
+- **Edits to earlier suites.** `workflow-guard.test.ts` gains two tests, for `release-notes.yml` and for `npm-release.yml` writing no release; its earlier tests keep their titles and text.
