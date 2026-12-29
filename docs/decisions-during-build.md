@@ -4130,7 +4130,7 @@ Status: accepted. The developer handed the decisions to the paqad chief architec
   - _Maintenance:_ one small workflow, no new dependency, and no file to edit at each release.
   - _Cost, us and customers:_ free Actions minutes.
   - _Ease of use:_ upgraders find the notes on the release page, and the early history in the repository.
-  - _Security, us and customers:_ the job holds `contents: write` only, with the job's own token, no checkout and no action. The publish identity (`id-token: write`) never sits beside a write grant, and a failure here never changes npm.
+  - _Security, us and customers:_ the job holds `contents: write` only, with the job's own token, no checkout and no action. The publish identity (`id-token: write`) never sits beside a write grant, and a failure here never changes npm. `contract-pack-workflow.test.ts` AC-45 pins it as the third and last exception to its `contents: write` check, beside contract-pack and the paqad-chain release job (D-01MB0PV65ESTQ8ZTWKWAMR6A1Q).
   - _Rejected:_ changesets (new tooling the repository does not have), a notes job inside `npm-release.yml` (a write grant beside the publish), and a changelog alone (a hand step at every release).
 - **F3, how `CONTRIBUTING.md` states DCO: asked, not enforced.** It asks for `git commit -s`, links the DCO text, gives the fix (`git commit --amend -s` or `git rebase --signoff main`), and says that no check enforces it yet. The free DCO app is an optional owner step.
   - _Scalability:_ the same line holds for any number of contributors.
@@ -4168,4 +4168,4 @@ Status: accepted. The developer handed the decisions to the paqad chief architec
   - _Cost, us and customers:_ free.
   - _Ease of use:_ a question never dead-ends.
   - _Security, us and customers:_ the chooser sends a vulnerability to private reporting first.
-- **Edits to earlier suites.** `workflow-guard.test.ts` gains two tests, for `release-notes.yml` and for `npm-release.yml` writing no release; its earlier tests keep their titles and text.
+- **Edits to earlier suites.** `workflow-guard.test.ts` gains two tests, for `release-notes.yml` and for `npm-release.yml` writing no release; its earlier tests keep their titles and text. `contract-pack-workflow.test.ts` renames its AC-45 `contents: write` test to name the three jobs it allows, and pins the release-notes job.
