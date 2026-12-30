@@ -4183,3 +4183,18 @@ Status: accepted. The developer handed the decisions to the paqad chief architec
   - _Ease of use:_ a question never dead-ends.
   - _Security, us and customers:_ the chooser sends a vulnerability to private reporting first.
 - **Edits to earlier suites.** `workflow-guard.test.ts` gains two tests, for `release-notes.yml` and for `npm-release.yml` writing no release; its earlier tests keep their titles and text. `contract-pack-workflow.test.ts` renames its AC-45 `contents: write` test to name the three jobs it allows, and pins the release-notes job.
+
+## 2026-12-30: the placeholder test skips the fixture folders other tests remove (change 01MB0K8FFQTVRRAK8NK5X45V0H)
+
+Status: accepted. Ruled by the paqad chief architect on the owner's delegation, in D-01MB2MXNZRTK4EPC4SWSYKH8R7.
+
+- **Issue:** `packages/baori/test/baori-placeholder.test.ts` read `test/` with a recursive `readdirSync` and dropped `__fixtures__/tmp-*` paths only afterwards. When a test running at the same time deleted its `tmp-*` folder mid-walk, the walk threw `ENOENT` and the gate went red once on this change, which does not touch `packages/baori`. The race was already on `main`.
+- **Chosen:** the test walks the tree itself. It never goes into a `tmp-*` folder directly under `__fixtures__`, and a folder that vanishes while it walks counts as empty. It still reads every other `.ts` file under `test/`, so a bare `BAORI` import outside the scratch folders still fails it. The fix is its own commit in this change.
+- **Supersedes or amends:** supersedes nothing. It follows D-01M8XDASCX0EFGY87RK8CVPQDR, which fixed red tests from `main` in the change they blocked.
+- **Scalability:** the walk keeps working as more tests make scratch folders in parallel, where the filter after the walk broke more often as the suite grew.
+- **Maintenance:** one small function, no new dependency; the race is gone, not hidden.
+- **Cost:** no more 15-minute reruns of a flaky gate for us or for contributors.
+- **Security:** neutral; a test-only change, with no product code and no new grant.
+- **Usability:** the gate is red only for a real fault.
+- **Rejected:** re-running the gate unchanged (the race stays for every later pull request) and a separate pull request (it blocks this one's gate now).
+- **Edits to earlier suites.** `baori-placeholder.test.ts` changes only how it lists the test files; its title, "every test project that imports BAORI has it rewritten to the source path, as a case-sensitive file system needs", and its assertion are kept.
